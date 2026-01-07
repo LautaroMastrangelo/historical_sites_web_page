@@ -1,0 +1,660 @@
+{% extends "layout.html" %}
+
+{% block title %}Modelacion de Reseñas{% endblock %}
+    
+{% block content %}
+    <h1>Moderación de Reseñas</h1>
+    
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-gradient bg-primary text-white">
+            <h5 class="mb-0 d-flex justify-content-between align-items-center">
+                <span>
+                    <i class="fas fa-filter me-2"></i>Filtros de Búsqueda Avanzada
+                </span>
+                <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#filtrosCollapse" id="toggleFiltersBtn">
+                    <i class="fas fa-chevron-down" id="chevronIcon"></i>
+                    <span class="ms-1">Mostrar</span>
+                </button>
+            </h5>
+        </div>
+        <div class="collapse" id="filtrosCollapse">
+            <div class="card-body bg-light">
+                <form method="GET" action="{{ url_for('reviews.review_moderation') }}" id="filtrosForm">
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-sliders-h me-2"></i>Filtros Principales
+                            </h6>
+                        </div>
+                        
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <label for="state" class="form-label fw-semibold">
+                                <i class="fas fa-flag me-1 text-muted"></i>Estado
+                            </label>
+                            <select class="form-select shadow-sm" id="state" name="state">
+                                <option value="">🔍 Todos los estados</option>
+                                <option value="PENDIENTE" {{ 'selected' if request.args.get('state') == 'PENDIENTE' }}>⏳ Pendiente</option>
+                                <option value="APROBADA" {{ 'selected' if request.args.get('state') == 'APROBADA' }}>✅ Aprobada</option>
+                                <option value="RECHAZADA" {{ 'selected' if request.args.get('state') == 'RECHAZADA' }}>❌ Rechazada</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <label for="rating" class="form-label fw-semibold">
+                                <i class="fas fa-star me-1 text-warning"></i>Calificación
+                            </label>
+                            <select class="form-select shadow-sm" id="rating" name="rating">
+                                <option value="">🌟 Todas las calificaciones</option>
+                                <option value="1" {{ 'selected' if request.args.get('rating') == '1' }}>⭐ 1 estrella</option>
+                                <option value="2" {{ 'selected' if request.args.get('rating') == '2' }}>⭐⭐ 2 estrellas</option>
+                                <option value="3" {{ 'selected' if request.args.get('rating') == '3' }}>⭐⭐⭐ 3 estrellas</option>
+                                <option value="4" {{ 'selected' if request.args.get('rating') == '4' }}>⭐⭐⭐⭐ 4 estrellas</option>
+                                <option value="5" {{ 'selected' if request.args.get('rating') == '5' }}>⭐⭐⭐⭐⭐ 5 estrellas</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <label for="site_id" class="form-label fw-semibold">
+                                <i class="fas fa-map-marker-alt me-1 text-danger"></i>ID del Sitio
+                            </label>
+                            <input type="number" class="form-control shadow-sm" id="site_id" name="site_id" 
+                                   value="{{ request.args.get('site_id', '') }}" 
+                                   placeholder="🔢 Ej: 123" min="1">
+                        </div>
+                        
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <label for="user_email" class="form-label fw-semibold">
+                                <i class="fas fa-user me-1 text-info"></i>Email del Usuario
+                            </label>
+                            <input type="email" class="form-control shadow-sm" id="user_email" name="user_email" 
+                                   value="{{ request.args.get('user_email', '') }}" 
+                                   placeholder="📧 ejemplo@correo.com">
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-calendar-alt me-2"></i>Rango de Fechas y Ordenamiento
+                            </h6>
+                        </div>
+                        
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <label for="date_from" class="form-label fw-semibold">
+                                <i class="fas fa-calendar-check me-1 text-success"></i>Fecha Desde
+                            </label>
+                            <input type="date" class="form-control shadow-sm" id="date_from" name="date_from" 
+                                   value="{{ request.args.get('date_from', '') }}">
+                        </div>
+                        
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <label for="date_to" class="form-label fw-semibold">
+                                <i class="fas fa-calendar-times me-1 text-danger"></i>Fecha Hasta
+                            </label>
+                            <input type="date" class="form-control shadow-sm" id="date_to" name="date_to" 
+                                   value="{{ request.args.get('date_to', '') }}">
+                        </div>
+                        
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <label for="order_by" class="form-label fw-semibold">
+                                <i class="fas fa-sort me-1 text-primary"></i>Ordenar Por
+                            </label>
+                            <select class="form-select shadow-sm" id="order_by" name="order_by">
+                                <option value="">📋 Sin ordenamiento específico</option>
+                                <option value="created_at" {{ 'selected' if request.args.get('order_by') == 'created_at' }}>📅 Fecha de Creación</option>
+                                <option value="rating" {{ 'selected' if request.args.get('order_by') == 'rating' }}>⭐ Calificación</option>
+                                <option value="moderated_at" {{ 'selected' if request.args.get('order_by') == 'moderated_at' }}>⚖️ Fecha de Moderación</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <label for="order_dir" class="form-label fw-semibold">
+                                <i class="fas fa-arrows-alt-v me-1 text-secondary"></i>Dirección
+                            </label>
+                            <select class="form-select shadow-sm" id="order_dir" name="order_dir">
+                                <option value="desc" {{ 'selected' if request.args.get('order_dir', 'desc') == 'desc' }}>⬇️ Descendente (Z-A, 9-1)</option>
+                                <option value="asc" {{ 'selected' if request.args.get('order_dir') == 'asc' }}>⬆️ Ascendente (A-Z, 1-9)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-12">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-cogs me-2"></i>Paginación y Acciones
+                            </h6>
+                        </div>
+                        
+                        <div class="col-lg-2 col-md-3 col-sm-6 mb-3">
+                            <label for="page" class="form-label fw-semibold">
+                                <i class="fas fa-file-alt me-1 text-info"></i>Página
+                            </label>
+                            <input type="number" class="form-control shadow-sm" id="page" name="page" 
+                                   value="{{ request.args.get('page', 1) }}" 
+                                   min="1" placeholder="1">
+                        </div>
+                        
+                        <div class="col-lg-2 col-md-3 col-sm-6 mb-3">
+                            <label for="per_page" class="form-label fw-semibold">
+                                <i class="fas fa-list-ol me-1 text-warning"></i>Por Página
+                            </label>
+                            <select class="form-select shadow-sm" id="per_page" name="per_page">
+                                <option value="5" {{ 'selected' if request.args.get('per_page') == '5' }}>📄 5 elementos</option>
+                                <option value="10" {{ 'selected' if request.args.get('per_page', '10') == '10' }}>📄 10 elementos</option>
+                                <option value="25" {{ 'selected' if request.args.get('per_page') == '25' }}>📄 25 elementos</option>
+                                <option value="50" {{ 'selected' if request.args.get('per_page') == '50' }}>📄 50 elementos</option>
+                                <option value="100" {{ 'selected' if request.args.get('per_page') == '100' }}>📄 100 elementos</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-lg-8 col-md-6 col-12 mb-3 d-flex align-items-end justify-content-end">
+                            <div class="btn-group shadow-sm" role="group">
+                                <button type="submit" class="btn btn-primary px-4">
+                                    <i class="fas fa-search me-2"></i>Aplicar Filtros
+                                </button>
+                                <a href="{{ url_for('reviews.review_moderation') }}" class="btn btn-outline-secondary px-4">
+                                    <i class="fas fa-broom me-2"></i>Limpiar Todo
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+                
+                {% set active_filters = [] %}
+                {% if request.args.get('state') %}{% set _ = active_filters.append('Estado: ' + request.args.get('state')) %}{% endif %}
+                {% if request.args.get('site_id') %}{% set _ = active_filters.append('Sitio ID: ' + request.args.get('site_id')) %}{% endif %}
+                {% if request.args.get('rating') %}{% set _ = active_filters.append('Calificación: ' + request.args.get('rating') + '⭐') %}{% endif %}
+                {% if request.args.get('user_email') %}{% set _ = active_filters.append('Email: ' + request.args.get('user_email')) %}{% endif %}
+                {% if request.args.get('date_from') %}{% set _ = active_filters.append('Desde: ' + request.args.get('date_from')) %}{% endif %}
+                {% if request.args.get('date_to') %}{% set _ = active_filters.append('Hasta: ' + request.args.get('date_to')) %}{% endif %}
+                {% if request.args.get('order_by') %}{% set _ = active_filters.append('Orden: ' + request.args.get('order_by') + ' (' + request.args.get('order_dir', 'desc') + ')') %}{% endif %}
+                
+                {% if active_filters %}
+                <div class="alert alert-primary border-0 shadow-sm mt-4">
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="fas fa-filter me-2 text-primary"></i>
+                        <strong>Filtros activos ({{ active_filters|length }}):</strong>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for filter in active_filters %}
+                            <span class="badge bg-gradient bg-primary fs-6 px-3 py-2 rounded-pill shadow-sm">
+                                <i class="fas fa-check-circle me-1"></i>{{ filter }}
+                            </span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else 'success' if category == 'success' else 'info' }} alert-dismissible fade show" role="alert">
+                    {% if category == 'success' %}
+                        <i class="fas fa-check-circle me-2"></i>
+                    {% elif category == 'error' %}
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                    {% else %}
+                        <i class="fas fa-info-circle me-2"></i>
+                    {% endif %}
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    {% if reviews %}
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3 class="text-primary">
+                        <i class="fas fa-list-check me-2"></i>
+                        {% if total is defined %}
+                            Total: {{ total }} reseñas encontradas
+                            {% if request.args.get('page') and request.args.get('per_page') %}
+                                <small class="text-muted">
+                                    (Página {{ request.args.get('page', 1) }} - Mostrando {{ reviews|length }} de {{ total }})
+                                </small>
+                            {% endif %}
+                        {% else %}
+                            Mostrando: {{ reviews|length }} reseñas
+                        {% endif %}
+                    </h3>
+                    
+                    {% if total is defined and total > (request.args.get('per_page', 10)|int) %}
+                    <div class="btn-group" role="group">
+                        {% set current_page = request.args.get('page', 1)|int %}
+                        {% set per_page = request.args.get('per_page', 10)|int %}
+                        {% set total_pages = ((total - 1) // per_page) + 1 %}
+                        
+                        {% if current_page > 1 %}
+                            {% set prev_page = current_page - 1 %}
+                            <a href="{{ url_for('reviews.review_moderation', 
+                                state=request.args.get('state'), 
+                                site_id=request.args.get('site_id'),
+                                rating=request.args.get('rating'),
+                                user_email=request.args.get('user_email'),
+                                date_from=request.args.get('date_from'),
+                                date_to=request.args.get('date_to'),
+                                order_by=request.args.get('order_by'),
+                                order_dir=request.args.get('order_dir'),
+                                per_page=request.args.get('per_page'),
+                                page=prev_page) }}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-chevron-left"></i> Anterior
+                            </a>
+                        {% endif %}
+                        
+                        <span class="btn btn-primary btn-sm disabled">
+                            Página {{ current_page }} de {{ total_pages }}
+                        </span>
+                        
+                        {% if current_page < total_pages %}
+                            {% set next_page = current_page + 1 %}
+                            <a href="{{ url_for('reviews.review_moderation', 
+                                state=request.args.get('state'), 
+                                site_id=request.args.get('site_id'),
+                                rating=request.args.get('rating'),
+                                user_email=request.args.get('user_email'),
+                                date_from=request.args.get('date_from'),
+                                date_to=request.args.get('date_to'),
+                                order_by=request.args.get('order_by'),
+                                order_dir=request.args.get('order_dir'),
+                                per_page=request.args.get('per_page'),
+                                page=next_page) }}" class="btn btn-outline-primary btn-sm">
+                                Siguiente <i class="fas fa-chevron-right"></i>
+                            </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Usuario</th>
+                                <th>Sitio</th>
+                                <th>Detalles</th>
+                                <th>Calificación</th>
+                                <th>Estado</th>
+                                <th>Contenido</th>
+                                <th>Fecha Creación</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for review in reviews %}
+                            <tr>
+                                <td>{{ review.id }}</td>
+                                <td>
+                                    {% if review.user %}
+                                        {{ review.user.name }} {{ review.user.last_name }}
+                                        <br><small class="text-muted">{{ review.user.email }}</small>
+                                    {% else %}
+                                        <span class="text-muted">Usuario desconocido</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if review.site %}
+                                        {{ review.site.name }}
+                                    {% else %}
+                                        <span class="text-muted">Sitio desconocido</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <a href="{{ url_for('reviews.review_detail', review_id=review.id) }}" 
+                                       class="btn btn-outline-primary btn-sm" 
+                                       title="Ver detalles de la reseña">
+                                        <i class="fas fa-eye me-1"></i>Ver
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="badge bg-warning">
+                                        {{ review.rating }}/5 ⭐
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if review.status == 'APROBADA' %}
+                                        <span class="badge bg-success">{{ review.status }}</span>
+                                    {% elif review.status == 'RECHAZADA' %}
+                                        <span class="badge bg-danger">{{ review.status }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ review.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div style="max-width: 300px; overflow: hidden;">
+                                        {{ review.content[:100] }}
+                                        {% if review.content|length > 100 %}...{% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if review.created_at %}
+                                        {{ review.created_at[:10] }}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        {% if review.status == 'APROBADA' %}
+                                            <button class="btn btn-success" disabled>
+                                                ✅ Aprobada
+                                            </button>
+                                        {% elif review.status == 'RECHAZADA' %}
+                                            <button class="btn btn-secondary" disabled>
+                                                ✅ Aprobar
+                                            </button>
+                                        {% else %}
+                                            <button class="btn btn-success" 
+                                                    data-review-id="{{ review.id }}"
+                                                    data-user-name="{{ (review.user.name ~ ' ' ~ review.user.last_name) if review.user else 'Usuario desconocido' }}"
+                                                    data-site-name="{{ review.site.name if review.site else 'Sitio desconocido' }}"
+                                                    onclick="mostrarModalAprobar(this)">
+                                                ✅ Aprobar
+                                            </button>
+                                        {% endif %}
+
+                                        {% if review.status == 'RECHAZADA' %}
+                                            <button class="btn btn-warning" disabled>
+                                                ❌ Rechazada
+                                            </button>
+                                        {% elif review.status == 'APROBADA' %}
+                                            <button class="btn btn-secondary" disabled>
+                                                ❌ Rechazar
+                                            </button>
+                                        {% else %}
+                                            <button class="btn btn-warning" 
+                                                    data-review-id="{{ review.id }}"
+                                                    data-user-name="{{ (review.user.name ~ ' ' ~ review.user.last_name) if review.user else 'Usuario desconocido' }}"
+                                                    data-site-name="{{ review.site.name if review.site else 'Sitio desconocido' }}"
+                                                    onclick="mostrarModalRechazar(this)">
+                                                ❌ Rechazar
+                                            </button>
+                                        {% endif %}
+
+                                        <button class="btn btn-danger" 
+                                                data-review-id="{{ review.id }}"
+                                                data-user-name="{{ (review.user.name ~ ' ' ~ review.user.last_name) if review.user else 'Usuario desconocido' }}"
+                                                data-site-name="{{ review.site.name if review.site else 'Sitio desconocido' }}"
+                                                onclick="mostrarModalEliminar(this)">
+                                            🗑️ Eliminar
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            <h4>No hay reseñas registradas</h4>
+            <p>Aún no se han creado reseñas en el sistema.</p>
+        </div>
+    {% endif %}
+    
+    <div class="mt-4">
+        <a href="{{ url_for('home.home') }}" class="btn btn-secondary">Volver al Inicio</a>
+    </div>
+
+    <div class="modal fade" id="modalAprobar" tabindex="-1" aria-labelledby="modalAprobarLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" id="modalAprobarLabel">
+                        <i class="fas fa-check-circle me-2"></i>Aprobar Reseña
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-3">
+                        <i class="fas fa-thumbs-up text-success" style="font-size: 3rem;"></i>
+                    </div>
+                    <p class="text-center"><strong>¿Estás seguro de que quieres aprobar esta reseña?</strong></p>
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <p><strong>Usuario:</strong> <span id="aprobar-usuario"></span></p>
+                            <p><strong>Sitio:</strong> <span id="aprobar-sitio"></span></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Cancelar
+                    </button>
+                    <button type="button" class="btn btn-success" id="confirmarAprobar">
+                        <i class="fas fa-check me-1"></i>Sí, Aprobar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalRechazar" tabindex="-1" aria-labelledby="modalRechazarLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title" id="modalRechazarLabel">
+                        <i class="fas fa-times-circle me-2"></i>Rechazar Reseña
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-3">
+                        <i class="fas fa-thumbs-down text-warning" style="font-size: 3rem;"></i>
+                    </div>
+                    <div class="card bg-light mb-3">
+                        <div class="card-body">
+                            <p><strong>Usuario:</strong> <span id="rechazar-usuario"></span></p>
+                            <p><strong>Sitio:</strong> <span id="rechazar-sitio"></span></p>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="motivoRechazo" class="form-label"><strong>Motivo del rechazo:</strong></label>
+                        <textarea class="form-control" id="motivoRechazo" rows="3" placeholder="Explica por qué rechazas esta reseña..." maxlength="200"></textarea>
+                        <div class="form-text">Máximo 200 caracteres</div>
+                        <div class="alert alert-danger mt-2" id="errorMotivoRechazo" style="display: none;">
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                            <strong>Campo obligatorio:</strong> Debes proporcionar un motivo válido para rechazar la reseña.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Cancelar
+                    </button>
+                    <button type="button" class="btn btn-warning" id="confirmarRechazar">
+                        <i class="fas fa-ban me-1"></i>Rechazar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalEliminar" tabindex="-1" aria-labelledby="modalEliminarLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title" id="modalEliminarLabel">
+                        <i class="fas fa-trash me-2"></i>Eliminar Reseña
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-3">
+                        <i class="fas fa-exclamation-triangle text-danger" style="font-size: 3rem;"></i>
+                    </div>
+                    <div class="alert alert-danger">
+                        <strong>⚠️ ADVERTENCIA:</strong> Esta acción eliminará PERMANENTEMENTE la reseña y NO se puede deshacer.
+                    </div>
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <p><strong>Usuario:</strong> <span id="eliminar-usuario"></span></p>
+                            <p><strong>Sitio:</strong> <span id="eliminar-sitio"></span></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Cancelar
+                    </button>
+                    <button type="button" class="btn btn-danger" id="confirmarEliminar">
+                        <i class="fas fa-trash me-1"></i>Sí, Eliminar Permanentemente
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let reviewData = {};
+
+        function mostrarModalAprobar(button) {
+            const reviewId = button.getAttribute('data-review-id');
+            const userName = button.getAttribute('data-user-name');
+            const siteName = button.getAttribute('data-site-name');
+            
+            reviewData = { id: reviewId, user: userName, site: siteName };
+            document.getElementById('aprobar-usuario').textContent = userName;
+            document.getElementById('aprobar-sitio').textContent = siteName;
+            new bootstrap.Modal(document.getElementById('modalAprobar')).show();
+        }
+
+        function mostrarModalRechazar(button) {
+            const reviewId = button.getAttribute('data-review-id');
+            const userName = button.getAttribute('data-user-name');
+            const siteName = button.getAttribute('data-site-name');
+            
+            reviewData = { id: reviewId, user: userName, site: siteName };
+            document.getElementById('rechazar-usuario').textContent = userName;
+            document.getElementById('rechazar-sitio').textContent = siteName;
+            document.getElementById('motivoRechazo').value = '';
+            
+            // Resetear estado de error
+            document.getElementById('errorMotivoRechazo').style.display = 'none';
+            document.getElementById('motivoRechazo').classList.remove('is-invalid');
+            
+            new bootstrap.Modal(document.getElementById('modalRechazar')).show();
+        }
+        
+        // Ocultar error cuando el usuario empiece a escribir
+        document.getElementById('motivoRechazo').addEventListener('input', function() {
+            const errorDiv = document.getElementById('errorMotivoRechazo');
+            const textarea = this;
+            
+            if (this.value.trim().length > 0) {
+                errorDiv.style.display = 'none';
+                textarea.classList.remove('is-invalid');
+            }
+        });
+
+        function mostrarModalEliminar(button) {
+            const reviewId = button.getAttribute('data-review-id');
+            const userName = button.getAttribute('data-user-name');
+            const siteName = button.getAttribute('data-site-name');
+            
+            reviewData = { id: reviewId, user: userName, site: siteName };
+            document.getElementById('eliminar-usuario').textContent = userName;
+            document.getElementById('eliminar-sitio').textContent = siteName;
+            new bootstrap.Modal(document.getElementById('modalEliminar')).show();
+        }
+
+        document.getElementById('confirmarAprobar').addEventListener('click', function() {
+            window.location.href = `{{ url_for('reviews.aprove_review', review_id=0) }}`.replace('0', reviewData.id);
+        });
+
+        document.getElementById('confirmarRechazar').addEventListener('click', function() {
+            const motivo = document.getElementById('motivoRechazo').value.trim();
+            const errorDiv = document.getElementById('errorMotivoRechazo');
+            const textarea = document.getElementById('motivoRechazo');
+            
+            if (!motivo) {
+                // Mostrar error personalizado
+                errorDiv.style.display = 'block';
+                textarea.classList.add('is-invalid');
+                textarea.focus();
+                return;
+            }
+            
+            // Ocultar error si hay texto válido
+            errorDiv.style.display = 'none';
+            textarea.classList.remove('is-invalid');
+            
+            // Crear y enviar formulario
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `{{ url_for('reviews.reject_review', review_id=0) }}`.replace('0', reviewData.id);
+            
+            const inputReason = document.createElement('input');
+            inputReason.type = 'hidden';
+            inputReason.name = 'reject_reason';
+            inputReason.value = motivo;
+            
+            form.appendChild(inputReason);
+            document.body.appendChild(form);
+            form.submit();
+        });
+
+        document.getElementById('confirmarEliminar').addEventListener('click', function() {
+            window.location.href = `{{ url_for('reviews.delete_review', review_id=0) }}`.replace('0', reviewData.id);
+        });
+
+        // Funciones para el formulario de filtros
+
+        function toggleFiltros() {
+            const collapse = new bootstrap.Collapse(document.getElementById('filtrosCollapse'));
+            collapse.toggle();
+        }
+
+        // Manejar la rotación de la flecha
+        document.getElementById('toggleFiltersBtn').addEventListener('click', function() {
+            const chevron = document.getElementById('chevronIcon');
+            const btnText = this.querySelector('span');
+            
+            setTimeout(() => {
+                if (document.getElementById('filtrosCollapse').classList.contains('show')) {
+                    chevron.classList.remove('fa-chevron-down');
+                    chevron.classList.add('fa-chevron-up');
+                    btnText.textContent = 'Ocultar';
+                } else {
+                    chevron.classList.remove('fa-chevron-up');
+                    chevron.classList.add('fa-chevron-down');
+                    btnText.textContent = 'Mostrar';
+                }
+            }, 100);
+        });
+
+        // Auto-expandir filtros si hay filtros activos
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const hasFilters = Array.from(urlParams.keys()).some(key => 
+                key !== 'page' && key !== 'per_page' && urlParams.get(key)
+            );
+            
+            if (hasFilters) {
+                const collapse = document.getElementById('filtrosCollapse');
+                collapse.classList.add('show');
+            }
+        });
+
+        // Validación del formulario
+        document.getElementById('filtrosForm').addEventListener('submit', function(e) {
+            const dateFrom = document.getElementById('date_from').value;
+            const dateTo = document.getElementById('date_to').value;
+            
+            if (dateFrom && dateTo && dateFrom > dateTo) {
+                e.preventDefault();
+                alert('La fecha "Desde" no puede ser mayor que la fecha "Hasta"');
+                return false;
+            }
+        });
+    </script>
+{% endblock %}
+       
+

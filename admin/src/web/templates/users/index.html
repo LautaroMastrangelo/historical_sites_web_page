@@ -1,0 +1,194 @@
+{% extends "layout.html" %}
+{% block title %}Listado de Usuarios{% endblock %}
+
+{% block extra_head %}
+    {{ super() }}
+{% endblock %}
+
+{% block content %}
+<h1 class="title has-text-centered">Usuarios</h1>
+
+<div class="box" style="max-width: 95%; margin: 0 auto;">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="notification is-light">
+                {% for category, message in messages %}
+                    <p class="flash-{{ category }}">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <form method="GET" action="{{ url_for('users.index') }}" style="margin-bottom: 2rem;">
+        <div class="columns is-multiline">
+
+            <div class="column is-one-quarter">
+                <label class="label">Email</label>
+                <input class="input" type="text" name="email" placeholder="Buscar por email..." value="{{ email_search }}">
+            </div>
+
+            <div class="column is-one-fifth">
+                <label class="label">Estado</label>
+                <div class="select is-fullwidth">
+                    <select name="active">
+                        <option value="">Todos</option>
+                        <option value="true" {% if active_filter == 'true' %}selected{% endif %}>Activo</option>
+                        <option value="false" {% if active_filter == 'false' %}selected{% endif %}>Inactivo</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="column is-one-fifth">
+                <label class="label">Rol</label>
+                <div class="select is-fullwidth">
+                    <select name="role">
+                        <option value="">Todos los roles</option>
+                        {% for role in ['ADMIN', 'EDITOR', 'STANDARD', 'SUPER_ADMIN'] %}
+                            <option value="{{ role }}" {% if role_filter == role %}selected{% endif %}>
+                                {% if role == 'SUPER_ADMIN' %}
+                                    Super Admin
+                                {% else %}
+                                    {{ role.capitalize() }}
+                                {% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="column is-one-fifth">
+                <label class="label">Ordenar por</label>
+                <div class="select is-fullwidth">
+                    <select name="sort">
+                        <option value="inserted_at" {% if sort_by == 'inserted_at' %}selected{% endif %}>Fecha de creación</option>
+                        <option value="email" {% if sort_by == 'email' %}selected{% endif %}>Email</option>
+                        <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Nombre</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="column is-one-fifth">
+                <label class="label">Orden</label>
+                <div class="select is-fullwidth">
+                    <select name="order">
+                        <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>Descendente</option>
+                        <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>Ascendente</option>
+                    </select>
+                </div>
+            </div>
+
+        </div>
+
+        <div style="margin-top: 1rem; display: flex; gap: 1.5rem;">
+            <button type="submit" class="btn-menu">Buscar</button>
+            <a href="{{ url_for('users.index') }}" class="btn-menu">Limpiar filtros</a>
+        </div>
+    </form>
+
+    <p class="mb-3"><strong>{{ users_pagination.total }}</strong> usuarios encontrados 
+    (página {{ users_pagination.page }} de {{ users_pagination.pages }})</p>
+
+    <div class="table-container">
+        <table class="table is-fullwidth is-striped is-hoverable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Email</th>
+                    <th>Nombre</th>
+                    <th>Apellido</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                    <th>Fecha de creación</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users_pagination.items %}
+                <tr{% if user.is_super_admin %} class="super-admin-row"{% endif %}>
+                        <td>{{ user.id }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>{{ user.name }}</td>
+                        <td>{{ user.last_name }}</td>
+                        {% if user.is_super_admin %}
+                            <td><strong>SUPER_ADMIN</strong></td>
+                        {% else %}
+                            <td>{{ user.role.value.capitalize() }}</td>
+                        {% endif %}
+                        <td>
+                            {% if user.activo %}
+                                <span class="tag is-success is-light">Activo</span>
+                            {% else %}
+                                <span class="tag is-danger is-light">Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ user.inserted_at.strftime('%d/%m/%Y %H:%M') if user.inserted_at else 'N/A' }}</td>
+                        {% if not user.is_super_admin %}
+                            <td style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                <a href="{{ url_for('users.edit', user_id=user.id) }}" class="btn-primary btn-menu btn-edit">Editar</a>
+                                {% if user.email != session.get('user') %}
+                                    {% if user.role.value != 'ADMIN' %}
+                                        {% if user.activo %}
+                                            <form method="POST" action="{{ url_for('users.block_user', user_id=user.id) }}" style="display: inline;" onsubmit="return confirm('¿Estás seguro de que quieres bloquear al usuario {{ user.email }}?')">
+                                                <button type="submit" class="btn-menu btn-warning">Bloquear</button>
+                                            </form>
+                                        {% else %}
+                                            <form method="POST" action="{{ url_for('users.unblock_user', user_id=user.id) }}" style="display: inline;" onsubmit="return confirm('¿Estás seguro de que quieres desbloquear al usuario {{ user.email }}?')">
+                                                <button type="submit" class="btn-menu btn-success">Desbloquear</button>
+                                            </form>
+                                        {% endif %}
+                                    {% endif %}
+                                    <form method="POST" action="{{ url_for('users.delete', user_id=user.id) }}" style="display: inline;" onsubmit="return confirm('¿Estás seguro de que quieres eliminar el usuario {{ user.email }}?')">
+                                        <button type="submit" class="btn-menu btn-delete">Eliminar</button>
+                                    </form>
+                                {% else %}
+                                    <span class="current-user-label">Tu cuenta</span>
+                                {% endif %}
+                            </td>
+                        {% else %}
+                            <td colspan="8" class="super-admin-cell">
+                                Usuario con rol <strong>SUPER_ADMIN</strong> (no editable)
+                            </td>
+                        {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if users_pagination.pages > 1 %}
+    <nav class="pagination is-centered" role="navigation" aria-label="pagination" style="margin-top: 1.5rem;">
+        {% if users_pagination.has_prev %}
+            <a class="btn-menu" href="{{ url_for('users.index', page=users_pagination.prev_num, email=email_search, active=active_filter, role=role_filter, sort=sort_by, order=sort_order) }}">
+                ← Anterior
+            </a>
+        {% endif %}
+        <div style="display: inline-flex; gap: 0.5rem; margin: 0 1rem;">
+            {% for page_num in users_pagination.iter_pages() %}
+                {% if page_num %}
+                    {% if page_num == users_pagination.page %}
+                        <span class="btn-menu btn-page-current">{{ page_num }}</span>
+                    {% else %}
+                        <a class="btn-menu" href="{{ url_for('users.index', page=page_num, email=email_search, active=active_filter, role=role_filter, sort=sort_by, order=sort_order) }}">{{ page_num }}</a>
+                    {% endif %}
+                {% else %}
+                    <span>…</span>
+                {% endif %}
+            {% endfor %}
+        </div>
+        {% if users_pagination.has_next %}
+            <a class="btn-menu" href="{{ url_for('users.index', page=users_pagination.next_num, email=email_search, active=active_filter, role=role_filter, sort=sort_by, order=sort_order) }}">
+                Siguiente →
+            </a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+    <div class="has-text-centered" style="margin-top: 2rem;">
+        <a href="{{ url_for('users.add') }}" class="btn-primary btn-menu">
+            <i class="fas fa-plus"></i> Agregar usuario
+        </a>
+        <button class="btn btn-primary" onclick="location.reload();">Recargar Página</button>
+        <a href="{{ url_for('home.home') }}"><button class="btn btn-primary">Volver al Inicio</button> </a>
+    </div>
+</div>
+{% endblock %}

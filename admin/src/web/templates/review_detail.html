@@ -1,0 +1,360 @@
+{% extends "layout.html" %}
+
+{% block title %}Detalle de Reseña{% endblock %}
+
+{% block extra_head %}
+<style>
+.review-detail-card {
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    border: none;
+    border-radius: 15px;
+    overflow: hidden;
+}
+
+.review-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 2rem;
+}
+
+.review-content {
+    background: #f8f9fa;
+    padding: 2rem;
+    min-height: 200px;
+    border-left: 4px solid #667eea;
+}
+
+.rating-stars {
+    color: #ffc107;
+    font-size: 1.5rem;
+    margin: 0.5rem 0;
+}
+
+.status-badge {
+    font-size: 0.9rem;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-PENDIENTE {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 2px solid #ffeaa7;
+}
+
+.status-APROBADA {
+    background-color: #d1edff;
+    color: #0c5460;
+    border: 2px solid #bee5eb;
+}
+
+.status-RECHAZADA {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 2px solid #f5c6cb;
+}
+
+.info-item {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.info-item:last-child {
+    border-bottom: none;
+}
+
+.info-label {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 0.25rem;
+}
+
+.info-value {
+    color: #6c757d;
+}
+
+.action-buttons {
+    padding: 1.5rem;
+    background: white;
+    border-top: 1px solid #e9ecef;
+}
+
+.btn-action {
+    padding: 0.75rem 1.5rem;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    margin: 0 0.25rem;
+}
+
+.btn-back {
+    background: #6c757d;
+    color: white;
+    border: none;
+}
+
+.btn-back:hover {
+    background: #5a6268;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.btn-approve {
+    background: #28a745;
+    color: white;
+    border: none;
+}
+
+.btn-approve:hover {
+    background: #218838;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(40,167,69,0.3);
+}
+
+.btn-reject {
+    background: #dc3545;
+    color: white;
+    border: none;
+}
+
+.btn-reject:hover {
+    background: #c82333;
+    transform: translateY(-2px);  
+    box-shadow: 0 4px 8px rgba(220,53,69,0.3);
+}
+
+.rejection-message {
+    background: #fff5f5;
+    border-left: 4px solid #dc3545;
+    padding: 1rem;
+    margin-top: 1rem;
+    border-radius: 0 8px 8px 0;
+}
+
+.site-link {
+    color: #667eea;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.3s ease;
+}
+
+.site-link:hover {
+    color: #764ba2;
+    text-decoration: underline;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-10 col-xl-8">
+            
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="text-dark mb-0">
+                    <i class="fas fa-star-half-alt me-2 text-warning"></i>
+                    Detalle de Reseña #{{ review.id }}
+                </h1>
+                <a href="{{ url_for('reviews.review_moderation') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Volver a Moderación
+                </a>
+            </div>
+
+            <div class="card review-detail-card">
+                
+                <div class="review-header">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h3 class="mb-2">
+                                <i class="fas fa-map-marker-alt me-2"></i>
+                                {% if review.site %}
+                                    <a href="#" class="text-white text-decoration-none">{{ review.site.name }}</a>
+                                {% else %}
+                                    Sitio no disponible
+                                {% endif %}
+                            </h3>
+                            <div class="rating-stars">
+                                {% for i in range(1, 6) %}
+                                    {% if i <= review.rating %}
+                                        <i class="fas fa-star"></i>
+                                    {% elif i - 0.5 == review.rating %}
+                                        <i class="fas fa-star-half-alt"></i>
+                                    {% else %}
+                                        <i class="far fa-star"></i>
+                                    {% endif %}
+                                {% endfor %}
+                                <span class="ms-2 fs-6">({{ review.rating }}/5)</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <span class="status-badge status-{{ review.status.value }}">
+                                {% if review.status.value == 'PENDIENTE' %}
+                                    <i class="fas fa-clock me-1"></i>Pendiente
+                                {% elif review.status.value == 'APROBADA' %}
+                                    <i class="fas fa-check-circle me-1"></i>Aprobada
+                                {% elif review.status.value == 'RECHAZADA' %}
+                                    <i class="fas fa-times-circle me-1"></i>Rechazada
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="review-content">
+                    <h5 class="text-primary mb-3">
+                        <i class="fas fa-comment-alt me-2"></i>Contenido de la Reseña
+                    </h5>
+                    <div class="p-3 bg-white rounded shadow-sm border-start border-4 border-primary">
+                        <p class="mb-0 text-dark lh-lg">{{ review.content }}</p>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-white">
+                    <h5 class="text-primary mb-3">
+                        <i class="fas fa-info-circle me-2"></i>Información de la Reseña
+                    </h5>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <div class="info-label">
+                                    <i class="fas fa-user me-2 text-muted"></i>Usuario
+                                </div>
+                                <div class="info-value">
+                                    {% if review.user %}
+                                        {{ review.user.name }} {{ review.user.last_name }}
+                                        <br><small class="text-muted">{{ review.user.email }}</small>
+                                    {% else %}
+                                        Usuario no disponible
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div class="info-item">
+                                <div class="info-label">
+                                    <i class="fas fa-calendar-plus me-2 text-muted"></i>Fecha de Creación
+                                </div>
+                                <div class="info-value">
+                                    {{ review.created_at.strftime('%d/%m/%Y a las %H:%M') if review.created_at else 'No disponible' }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <div class="info-label">
+                                    <i class="fas fa-calendar-check me-2 text-muted"></i>Fecha de Moderación
+                                </div>
+                                <div class="info-value">
+                                    {% if review.moderated_at %}
+                                        {{ review.moderated_at.strftime('%d/%m/%Y a las %H:%M') }}
+                                    {% else %}
+                                        <span class="text-muted">Sin moderar</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div class="info-item">
+                                <div class="info-label">
+                                    <i class="fas fa-hashtag me-2 text-muted"></i>ID de Reseña
+                                </div>
+                                <div class="info-value">
+                                    #{{ review.id }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if review.rejection_message and review.status.value == 'RECHAZADA' %}
+                    <div class="rejection-message mt-4">
+                        <h6 class="text-danger mb-2">
+                            <i class="fas fa-exclamation-triangle me-2"></i>Motivo del Rechazo
+                        </h6>
+                        <p class="mb-0 text-dark">{{ review.rejection_message }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if review.status.value == 'PENDIENTE' %}
+                <div class="action-buttons text-center">
+                    <div class="d-flex flex-wrap justify-content-center gap-2">
+                        <a href="{{ url_for('reviews.aprove_review', review_id=review.id) }}" 
+                           class="btn btn-action btn-approve"
+                           onclick="return confirm('¿Estás seguro de que quieres aprobar esta reseña?')">
+                            <i class="fas fa-check me-2"></i>Aprobar Reseña
+                        </a>
+                        
+                        <button type="button" class="btn btn-action btn-reject" data-bs-toggle="modal" data-bs-target="#rejectModal">
+                            <i class="fas fa-times me-2"></i>Rechazar Reseña
+                        </button>
+                        
+                        <a href="{{ url_for('reviews.delete_review', review_id=review.id) }}" 
+                           class="btn btn-action btn-outline-danger"
+                           onclick="return confirm('¿Estás seguro de que quieres eliminar permanentemente esta reseña? Esta acción no se puede deshacer.')">
+                            <i class="fas fa-trash me-2"></i>Eliminar
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if review.status.value == 'PENDIENTE' %}
+<div class="modal fade" id="rejectModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-times-circle me-2"></i>Rechazar Reseña
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('reviews.reject_review', review_id=review.id) }}">
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>¿Estás seguro?</strong> Esta acción rechazará la reseña permanentemente.
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="reject_reason" class="form-label fw-bold">
+                            <i class="fas fa-pen me-2"></i>Motivo del rechazo <span class="text-danger">*</span>
+                        </label>
+                        <textarea class="form-control" id="reject_reason" name="reject_reason" 
+                                  rows="4" required 
+                                  placeholder="Explica por qué esta reseña está siendo rechazada..."></textarea>
+                        <div class="form-text">Mínimo 10 caracteres. Este mensaje será visible para el usuario.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-check me-2"></i>Confirmar Rechazo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-focus en el textarea del modal cuando se abre
+    const rejectModal = document.getElementById('rejectModal');
+    if (rejectModal) {
+        rejectModal.addEventListener('shown.bs.modal', function () {
+            document.getElementById('reject_reason').focus();
+        });
+    }
+});
+</script>
+
+{% endblock %}

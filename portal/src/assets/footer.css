@@ -1,0 +1,33 @@
+.footer {
+  background: white;
+  padding: 20px;
+  border-bottom: 1px solid #e0e0e0;
+  color: #666;
+}
+
+.footer-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 40px;
+  flex-direction: row;
+}
+
+.footer-section {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  flex: 1;
+  min-width: 200px;
+}
+
+.footer-placeholder {
+  height: 20px;
+  background: #e0e0e0;
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+.footer-placeholder.short {
+  width: 60%;
+}

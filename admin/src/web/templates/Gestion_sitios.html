@@ -1,0 +1,169 @@
+{% extends "layout.html" %}
+
+{% block title %}Gestión de Sitios{% endblock %}
+
+{% block extra_head %}
+    {{ super() }}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        #map {
+            height: 350px;
+            width: 100%;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            margin-top: 1em;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>Gestión de Sitios Históricos</h1>
+        <div>
+            {% if is_admin() %}
+                <a class="btn btn-outline-secondary" href="{{ url_for('historical_sites.historial_sitios') }}" style="border-color: #6f42c1; color: #6f42c1;">
+                    <i class="fas fa-history"></i> Historial de cambios
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    <a href="{{ url_for('historical_sites.add') }}" class="btn btn-primary">Agregar Sitio Histórico</a>
+    <a href="{{ url_for('tags.index') }}" class="btn btn-primary">Etiquetas</a>
+    
+    {% if sites|length == 0 %}
+        <div class="alert alert-warning" role="alert">
+            No hay sitios históricos cargados en la plataforma para exportar.
+        </div>
+    {% else %}
+        <div style="text-align: right; margin-bottom: 10px;">
+            <a href="{{ url_for('sitios.export_csv', order_by='inserted_at', order_dir='asc') }}" class="btn-descarga">Exportar CSV</a>
+        </div>
+    {% endif %}
+
+
+    <div class="box">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <p class="flash-{{ category }}">{{ message }}</p>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+        <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Resumen</th>
+                <th>Ciudad</th>
+                <th>Provincia</th>
+                <th>Año</th>
+                <th>Visible</th>
+                <th>Fecha de creación</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for site in sites %}
+            <tr>
+                <td>{{ site.id }}</td>
+                <td>{{ site.name }}</td>
+                <td>{{ site.brief_description }}</td>
+                <td>{{ site.city }}</td>
+                <td>{{ site.province }}</td>
+                <td>{{ site.year_of_inauguration }}</td>
+                <td>{{ 'Sí' if site.visible else 'No' }}</td>
+                <td>{{ site.inserted_at }}</td>
+                <td>
+                    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('historical_sites.edit', site_id=site.id) }}" title="Editar">✏️</a>
+                    <form method="post" action="{{ url_for('historical_sites.delete', site_id=site.id) }}" style="display:inline;" onsubmit="return confirmDelete();">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                            🗑️
+                        </button>
+                    </form>
+                    {% if site.lat and site.lon %}
+                    <button class="btn-primary" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;" onclick="irAPunto({{ site.lat }}, {{ site.lon }}, '{{ site.name }}', '{{ site.brief_description }}')">
+                        <span>
+                            <i class="fas fa-map-marker-alt"></i>
+                        </span>
+                        <span> Ver ubicación</span>
+                    </button>
+                    {% else %}
+                        <span class="tag-no-location">Sin ubicación</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+            <nav aria-label="Paginación">
+                <ul class="pagination">
+                    {% if page > 1 %}
+                        <li class="page-item"><a class="page-link" href="?page={{ page-1 }}&per_page={{ per_page }}">Anterior</a></li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">Anterior</span></li>
+                    {% endif %}
+
+                    {% for p in range(1, total_pages+1) %}
+                        <li class="page-item {% if p==page %}active{% endif %}"><a class="page-link" href="?page={{ p }}&per_page={{ per_page }}">{{ p }}</a></li>
+                    {% endfor %}
+
+                    {% if page < total_pages %}
+                        <li class="page-item"><a class="page-link" href="?page={{ page+1 }}&per_page={{ per_page }}">Siguiente</a></li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">Siguiente</span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+
+        <div id="map" data-sites='{{ sites|tojson|safe }}'></div>
+
+        </br>
+         <button class="btn btn-primary" onclick="location.reload();">Recargar Página</button>
+       <a href="{{ url_for('home.home') }}"><button class="btn btn-primary">Volver al Inicio</button> </a>
+    
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+var map;
+
+document.addEventListener("DOMContentLoaded", function() {
+    map = L.map('map').setView([-34.9333, -57.95], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    var sites = {{ sites|tojson }};
+    sites.forEach(function(site) {
+        if(site.lat && site.lon) {
+            L.marker([site.lat, site.lon]).addTo(map)
+                .bindPopup("<b>" + site.name + "</b><br>" + (site.brief_description || ''));
+        }
+    });
+});
+
+function irAPunto(lat, lon, title, description) {
+    if (map) {
+        map.setView([lat, lon], 16);
+
+        document.getElementById('map').scrollIntoView({ 
+            behavior: 'smooth' 
+        });
+        
+        // Mostrar popup en el punto
+        L.popup()
+            .setLatLng([lat, lon])
+            .setContent("<b>" + title + "</b><br>" + description)
+            .openOn(map);
+    }
+}
+</script>
+{% endblock %}
+

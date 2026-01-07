@@ -1,0 +1,61 @@
+services:
+  flask:
+    image: weastur/poetry:latest-python-3.12-alpine3.20
+    container_name: flask_app
+    command: sleep infinity
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app
+      - flask_session:/app/flask_session
+    depends_on:
+      - db
+      - minio
+
+  db:
+    image: postgis/postgis:15-3.3
+    container_name: postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "8080:80"
+    depends_on:
+      - db
+
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    restart: unless-stopped
+    ports:
+      - "9000:9000"   # API
+      - "9001:9001"   # Consola web
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: admin1234
+      MINIO_DEFAULT_BUCKETS: "grupo38"
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+      - ./minio_init:/docker-entrypoint-init.d
+  
+
+volumes:
+  postgres_data:
+  minio_data:
+    driver: local
+  flask_session:

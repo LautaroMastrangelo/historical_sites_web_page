@@ -1,0 +1,219 @@
+{% extends "layout.html" %}
+{% block title %}Imágenes del sitio{% endblock %}
+
+{% block extra_head %}
+    {{ super() }}
+    <style>
+        .toast-container {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 1055; 
+        }
+    </style>
+{% endblock %}
+
+
+
+{% block content %}
+<div class="container mt-4">
+  <h2 class="mb-3">📸 Imágenes de {{ site.name }}</h2>
+  {% if images %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="mb-0">Imágenes cargadas ({{ images|length }})</h4>
+      <button id="saveOrderBtn" class="btn btn-success" style="display: none;">
+          <i class="fas fa-save me-2"></i>Guardar Orden
+      </button>
+  </div>
+  <div class="row" id="image-cards-container">
+    {% for img in images %}
+    <div class="col-md-4 mb-4 draggable-card" data-id="{{ img.id }}">
+      <div class="card shadow-sm">
+        <img
+          src="{{ img.url }}"
+          class="card-img-top"
+          alt="{{ img.title }}"
+          style="height: 250px; object-fit: cover;"
+        />
+        <div class="card-body">
+          <h5 class="card-title">{{ img.title }}</h5>
+          <p class="card-text text-muted">{{ img.description }}</p>
+
+          {% if img.is_cover %}
+          <span class="badge bg-success mb-2">Portada</span>
+          {% endif %}
+
+          {% if not img.is_cover %}
+          <form action="{{ url_for('historical_sites.remove_image', site_id=site.id, image_id=img.id) }}" method="POST" style="display: inline;">
+            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('¿Eliminar imagen?')">
+              Eliminar
+            </button>
+          </form>
+
+          <form action="{{ url_for('historical_sites.set_cover_image', site_id=site.id, image_id=img.id) }}" method="POST" style="display: inline;">
+            <button type="submit" class="btn btn-sm btn-warning">
+              Marcar como portada
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-muted">No hay imágenes cargadas para este sitio.</p>
+  {% endif %}
+
+  <hr />
+
+  {% if images|length < MAX_IMAGES %}
+  <h4 class="mt-4"> Subir nueva imagen</h4>
+  <form
+    action="{{ url_for('historical_sites.upload_image', site_id=site.id) }}"
+    method="POST"
+    enctype="multipart/form-data"
+  >
+    <div class="mb-3">
+      <label class="form-label">Archivo</label>
+      <input type="file" name="file" accept="image/*" class="form-control" required />
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Título</label>
+      <input type="text" name="title" class="form-control" required />
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Descripción</label>
+      <textarea name="description" class="form-control" rows="2"></textarea>
+    </div>
+
+    <div class="form-check mb-3">
+      <input type="checkbox" name="is_cover" id="is_cover" class="form-check-input" />
+      <label for="is_cover" class="form-check-label">Marcar como portada</label>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Subir imagen</button>
+    <a href="{{ url_for('historical_sites.index') }}" class="btn btn-secondary">Volver</a>
+  </form>
+  {% else %}
+  <div class="alert alert-warning mt-3">
+     Límite máximo de {{ MAX_IMAGES }} imágenes alcanzado.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+    {{ super() }}
+    
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
+    <div class="toast-container position-fixed top-0 end-0 p-3"></div>
+
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            
+            const originalFlashBox = document.querySelector('.box');
+            if (originalFlashBox) {
+                originalFlashBox.style.display = 'none';
+            }
+
+            
+            const flashedMessages = {{ get_flashed_messages(with_categories=true) | tojson | safe }};
+            const toastContainer = document.querySelector('.toast-container');
+
+            if (flashedMessages && toastContainer) {
+                
+                const categoryMap = {
+                    'success': 'bg-success text-white',
+                    'danger': 'bg-danger text-white',
+                    'warning': 'bg-warning text-dark',
+                    'info': 'bg-info text-dark'
+                };
+
+                flashedMessages.forEach(function([category, message]) {
+                    
+                    const toastEl = document.createElement('div');
+                    toastEl.classList.add('toast', 'align-items-center', 'border-0');
+                    toastEl.setAttribute('role', 'alert');
+                    toastEl.setAttribute('aria-live', 'assertive');
+                    toastEl.setAttribute('aria-atomic', 'true');
+
+                    
+                    const toastClass = categoryMap[category] || 'bg-secondary text-white';
+                    toastEl.classList.add(...toastClass.split(' '));
+
+                  
+                    toastEl.innerHTML = `
+                        <div class="d-flex">
+                            <div class="toast-body">
+                                ${message}
+                            </div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                    `;
+
+                    toastContainer.appendChild(toastEl);
+
+                    
+                    const toast = new bootstrap.Toast(toastEl, {
+                        delay: 5000, 
+                        autohide: true
+                    });
+
+                    toast.show();
+                });
+            }
+        });
+
+       
+        const container = document.getElementById('image-cards-container');
+        if (container) {
+            const saveOrderBtn = document.getElementById('saveOrderBtn');
+            
+            const sortable = Sortable.create(container, {
+                animation: 150,
+                ghostClass: 'bg-light',
+                onUpdate: function () {
+                    
+                    saveOrderBtn.style.display = 'block';
+                }
+            });
+
+            saveOrderBtn.addEventListener('click', function() {
+                const orderedIds = Array.from(container.querySelectorAll('.draggable-card')).map(el => el.dataset.id);
+                
+                saveOrderBtn.disabled = true;
+                saveOrderBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Guardando...';
+
+                fetch(`{{ url_for('historical_sites.reorder_images', site_id=site.id) }}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ ordered_ids: orderedIds })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.reload();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Ocurrió un error de red al guardar el orden.');
+                })
+                .finally(() => {
+                    saveOrderBtn.disabled = false;
+                    saveOrderBtn.innerHTML = '<i class="fas fa-save me-2"></i>Guardar Orden';
+                    saveOrderBtn.style.display = 'none';
+                });
+            });
+        }
+    </script>
+{% endblock %}

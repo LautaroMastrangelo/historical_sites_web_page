@@ -1,0 +1,563 @@
+{% extends "layout.html" %}
+{% block title %}Historial de Sitios Históricos{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mb-4">Historial de Sitios Históricos</h1>
+    
+    {% if historial_sitios|length == 0 %}
+        <div class="alert alert-info" role="alert">
+            <i class="fas fa-info-circle"></i>
+            No hay registros de auditoría disponibles.
+        </div>
+    {% else %}
+        <div class="card mb-3">
+            <div class="card-body">
+                <form id="filtros-form" class="row g-3">
+                    <div class="col-md-3">
+                        <label for="filtro-usuario" class="form-label">Usuario</label>
+                        <select id="filtro-usuario" name="usuario" class="form-select">
+                            <option value="">Todos los usuarios</option>
+                            {% for audit in historial_sitios %}
+                                <option value="{{ audit.user.email }}">{{ audit.user.email }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <label for="filtro-accion" class="form-label">Tipo de Acción</label>
+                        <select id="filtro-accion" name="accion" class="form-select">
+                            <option value="">Todas las acciones</option>
+                            <option value="CREACION">Creación</option>
+                            <option value="EDICION">Edición</option>
+                            <option value="ELIMINACION">Eliminación</option>
+                            <option value="CAMBIO_DE_ESTADO">Cambio de Estado</option>
+                            <option value="CAMBIO_DE_TAGS">Cambio de Tags</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-2">
+                        <label for="fecha-desde" class="form-label">Fecha Desde</label>
+                        <input type="date" id="fecha-desde" name="fecha_desde" class="form-control">
+                    </div>
+                    
+                    <div class="col-md-2">
+                        <label for="fecha-hasta" class="form-label">Fecha Hasta</label>
+                        <input type="date" id="fecha-hasta" name="fecha_hasta" class="form-control">
+                    </div>
+                    
+                    <div class="col-md-2">
+                        <label for="registros-por-pagina" class="form-label">Por página</label>
+                        <select id="registros-por-pagina" name="per_page" class="form-select">
+                            <option value="10">10</option>
+                            <option value="25" selected>25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-12">
+                        <button type="button" id="aplicar-filtros" class="btn btn-primary">
+                            <i class="fas fa-filter"></i> Aplicar Filtros
+                        </button>
+                        <button type="button" id="limpiar-filtros" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Limpiar
+                        </button>
+                        <span class="badge bg-info ms-2" id="contador-resultados">
+                            {{ historial_sitios|length }} registros
+                        </span>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-history"></i>
+                    Registro de Auditoría
+                </h5>
+                <div>
+                    <button class="btn btn-sm btn-outline-secondary" id="orden-toggle" data-orden="desc">
+                        <i class="fas fa-sort-amount-down"></i>
+                        <span id="orden-texto">Más reciente primero</span>
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table id="tabla-historial" class="table table-striped table-hover mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th scope="col" data-sort="id">ID <i class="fas fa-sort"></i></th>
+                                <th scope="col" data-sort="sitio">Sitio Afectado <i class="fas fa-sort"></i></th>
+                                <th scope="col" data-sort="usuario">Usuario <i class="fas fa-sort"></i></th>
+                                <th scope="col" data-sort="fecha">Fecha y Hora <i class="fas fa-sort"></i></th>
+                                <th scope="col" data-sort="accion">Acción <i class="fas fa-sort"></i></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-historial">
+                            {% for audit in historial_sitios %}
+                            <tr class="fila-historial" 
+                                data-usuario="{{ audit.user.email }}" 
+                                data-accion="{{ audit.action_type.value }}"
+                                data-fecha="{{ audit.timestamp.isoformat() }}"
+                                data-fecha-display="{{ audit.timestamp.strftime('%d/%m/%Y %H:%M:%S') }}"
+                                data-sitio="{{ audit.historical_site.name if audit.historical_site else 'Sitio eliminado' }}">
+                                <td>{{ audit.id }}</td>
+                                <td>
+                                    {% if audit.historical_site %}
+                                        <strong>{{ audit.historical_site.name }}</strong>
+                                    {% else %}
+                                        <span class="text-muted"><em>Sitio eliminado</em></span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <i class="fas fa-user"></i>
+                                    {{ audit.user.email }}
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        {{ audit.timestamp.strftime('%d/%m/%Y %H:%M:%S') }}
+                                    </small>
+                                </td>
+                                <td>
+                                    {% set action_class = {
+                                        'CREACION': 'success',
+                                        'EDICION': 'warning',
+                                        'ELIMINACION': 'danger',
+                                        'CAMBIO_DE_ESTADO': 'info',
+                                        'CAMBIO_DE_TAGS': 'secondary'
+                                    } %}
+                                    {% set action_icon = {
+                                        'CREACION': 'plus-circle',
+                                        'EDICION': 'edit',
+                                        'ELIMINACION': 'trash',
+                                        'CAMBIO_DE_ESTADO': 'toggle-on',
+                                        'CAMBIO_DE_TAGS': 'tags'
+                                    } %}
+                                    <span class="badge bg-{{ action_class[audit.action_type.value] }}">
+                                        <i class="fas fa-{{ action_icon[audit.action_type.value] }}"></i>
+                                        {{ audit.action_type.value.replace('_', ' ').title() }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="card-footer">
+                    <nav aria-label="Paginación del historial">
+                        <ul class="pagination justify-content-center mb-0" id="paginacion">
+                        </ul>
+                    </nav>
+                    <div class="text-center mt-2">
+                        <small class="text-muted" id="info-paginacion">
+                            Mostrando 1-25 de {{ historial_sitios|length }} registros
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="fas fa-chart-bar"></i>
+                            Resumen de Actividades
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row" id="estadisticas-container">
+                            {% set stats = {} %}
+                            {% for audit in historial_sitios %}
+                                {% if stats.update({audit.action_type.value: stats.get(audit.action_type.value, 0) + 1}) %}{% endif %}
+                            {% endfor %}
+                            
+                            {% for action, count in stats.items() %}
+                            <div class="col-md-2 col-sm-4 col-6 mb-3">
+                                <div class="text-center">
+                                    {% set action_class = {
+                                        'CREACION': 'success',
+                                        'EDICION': 'warning',
+                                        'ELIMINACION': 'danger',
+                                        'CAMBIO_DE_ESTADO': 'info',
+                                        'CAMBIO_DE_TAGS': 'secondary'
+                                    } %}
+                                    <div class="display-6 text-{{ action_class[action] }}">
+                                        {{ count }}
+                                    </div>
+                                    <small class="text-muted">
+                                        {{ action.replace('_', ' ').title() }}
+                                    </small>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+
+<style>
+.table th {
+    border-top: none;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+}
+
+.table th:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.badge {
+    font-size: 0.875rem;
+}
+
+.card {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    border: 1px solid rgba(0, 0, 0, 0.125);
+}
+
+.table-responsive {
+    border-radius: 0.375rem;
+}
+
+.display-6 {
+    font-size: 2rem;
+    font-weight: 600;
+}
+
+.fila-historial.d-none {
+    display: none !important;
+}
+
+.pagination .page-link {
+    cursor: pointer;
+}
+
+.table th .fas {
+    margin-left: 5px;
+    opacity: 0.6;
+}
+
+.table th.sorted .fas {
+    opacity: 1;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Variables globales
+    let filasOriginales = Array.from(document.querySelectorAll('.fila-historial'));
+    let filasFiltradas = [...filasOriginales];
+    let paginaActual = 1;
+    let registrosPorPagina = 25;
+    let ordenActual = { campo: 'fecha', direccion: 'desc' };
+    
+    // Elementos del DOM
+    const tbody = document.getElementById('tbody-historial');
+    const contadorResultados = document.getElementById('contador-resultados');
+    const paginacion = document.getElementById('paginacion');
+    const infoPaginacion = document.getElementById('info-paginacion');
+    const ordenToggle = document.getElementById('orden-toggle');
+    const ordenTexto = document.getElementById('orden-texto');
+    
+    // Inicializar filtros únicos
+    inicializarFiltroUsuarios();
+    
+    // Event Listeners
+    document.getElementById('aplicar-filtros').addEventListener('click', aplicarFiltros);
+    document.getElementById('limpiar-filtros').addEventListener('click', limpiarFiltros);
+    document.getElementById('registros-por-pagina').addEventListener('change', cambiarRegistrosPorPagina);
+    ordenToggle.addEventListener('click', toggleOrden);
+    
+    // Event listeners para ordenamiento por columnas
+    document.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => ordenarPor(th.dataset.sort));
+    });
+    
+    function inicializarFiltroUsuarios() {
+        const selectUsuario = document.getElementById('filtro-usuario');
+        const usuarios = [...new Set(filasOriginales.map(fila => fila.dataset.usuario))];
+        
+        selectUsuario.innerHTML = '<option value="">Todos los usuarios</option>';
+        usuarios.forEach(usuario => {
+            const option = document.createElement('option');
+            option.value = usuario;
+            option.textContent = usuario;
+            selectUsuario.appendChild(option);
+        });
+    }
+    
+    function aplicarFiltros() {
+        const usuario = document.getElementById('filtro-usuario').value;
+        const accion = document.getElementById('filtro-accion').value;
+        const fechaDesde = document.getElementById('fecha-desde').value;
+        const fechaHasta = document.getElementById('fecha-hasta').value;
+        
+        filasFiltradas = filasOriginales.filter(fila => {
+            // Filtro por usuario
+            if (usuario && fila.dataset.usuario !== usuario) return false;
+            
+            // Filtro por acción
+            if (accion && fila.dataset.accion !== accion) return false;
+            
+            // Filtro por fecha
+            const fechaFila = new Date(fila.dataset.fecha);
+            if (fechaDesde && fechaFila < new Date(fechaDesde)) return false;
+            if (fechaHasta && fechaFila > new Date(fechaHasta + 'T23:59:59')) return false;
+            
+            return true;
+        });
+        
+        // Aplicar ordenamiento actual
+        aplicarOrdenamiento();
+        
+        // Resetear a página 1
+        paginaActual = 1;
+        
+        // Actualizar vista
+        actualizarVista();
+        actualizarEstadisticas();
+    }
+    
+    function limpiarFiltros() {
+        document.getElementById('filtros-form').reset();
+        document.getElementById('registros-por-pagina').value = '25';
+        registrosPorPagina = 25;
+        filasFiltradas = [...filasOriginales];
+        paginaActual = 1;
+        aplicarOrdenamiento();
+        actualizarVista();
+        actualizarEstadisticas();
+    }
+    
+    function cambiarRegistrosPorPagina(e) {
+        registrosPorPagina = parseInt(e.target.value);
+        paginaActual = 1;
+        actualizarVista();
+    }
+    
+    function toggleOrden() {
+        ordenActual.direccion = ordenActual.direccion === 'desc' ? 'asc' : 'desc';
+        aplicarOrdenamiento();
+        actualizarVista();
+        
+        // Actualizar UI del botón
+        const icon = ordenToggle.querySelector('i');
+        if (ordenActual.direccion === 'desc') {
+            icon.className = 'fas fa-sort-amount-down';
+            ordenTexto.textContent = 'Más reciente primero';
+        } else {
+            icon.className = 'fas fa-sort-amount-up';
+            ordenTexto.textContent = 'Más antiguo primero';
+        }
+    }
+    
+    function ordenarPor(campo) {
+        if (ordenActual.campo === campo) {
+            ordenActual.direccion = ordenActual.direccion === 'desc' ? 'asc' : 'desc';
+        } else {
+            ordenActual.campo = campo;
+            ordenActual.direccion = 'desc';
+        }
+        
+        aplicarOrdenamiento();
+        actualizarVista();
+        actualizarIconosOrdenamiento();
+    }
+    
+    function aplicarOrdenamiento() {
+        filasFiltradas.sort((a, b) => {
+            let valorA, valorB;
+            
+            switch (ordenActual.campo) {
+                case 'id':
+                    valorA = parseInt(a.children[0].textContent);
+                    valorB = parseInt(b.children[0].textContent);
+                    break;
+                case 'sitio':
+                    valorA = a.dataset.sitio.toLowerCase();
+                    valorB = b.dataset.sitio.toLowerCase();
+                    break;
+                case 'usuario':
+                    valorA = a.dataset.usuario.toLowerCase();
+                    valorB = b.dataset.usuario.toLowerCase();
+                    break;
+                case 'fecha':
+                    valorA = new Date(a.dataset.fecha);
+                    valorB = new Date(b.dataset.fecha);
+                    break;
+                case 'accion':
+                    valorA = a.dataset.accion.toLowerCase();
+                    valorB = b.dataset.accion.toLowerCase();
+                    break;
+                default:
+                    return 0;
+            }
+            
+            if (valorA < valorB) return ordenActual.direccion === 'asc' ? -1 : 1;
+            if (valorA > valorB) return ordenActual.direccion === 'asc' ? 1 : -1;
+            return 0;
+        });
+    }
+    
+    function actualizarIconosOrdenamiento() {
+        // Limpiar todos los iconos
+        document.querySelectorAll('th[data-sort]').forEach(th => {
+            th.classList.remove('sorted');
+            const icon = th.querySelector('.fas');
+            icon.className = 'fas fa-sort';
+        });
+        
+        // Marcar columna actual
+        const thActual = document.querySelector(`th[data-sort="${ordenActual.campo}"]`);
+        if (thActual) {
+            thActual.classList.add('sorted');
+            const icon = thActual.querySelector('.fas');
+            icon.className = ordenActual.direccion === 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down';
+        }
+    }
+    
+    function actualizarVista() {
+        // Calcular paginación
+        const inicio = (paginaActual - 1) * registrosPorPagina;
+        const fin = inicio + registrosPorPagina;
+        const filasPagina = filasFiltradas.slice(inicio, fin);
+        
+        // Ocultar todas las filas
+        filasOriginales.forEach(fila => fila.style.display = 'none');
+        
+        // Mostrar solo las filas de la página actual
+        filasPagina.forEach(fila => fila.style.display = '');
+        
+        // Actualizar contador
+        contadorResultados.textContent = `${filasFiltradas.length} registros`;
+        
+        // Actualizar paginación
+        actualizarPaginacion();
+        
+        // Actualizar info de paginación
+        const inicioMostrado = filasFiltradas.length > 0 ? inicio + 1 : 0;
+        const finMostrado = Math.min(fin, filasFiltradas.length);
+        infoPaginacion.textContent = `Mostrando ${inicioMostrado}-${finMostrado} de ${filasFiltradas.length} registros`;
+    }
+    
+    function actualizarPaginacion() {
+        const totalPaginas = Math.ceil(filasFiltradas.length / registrosPorPagina);
+        paginacion.innerHTML = '';
+        
+        if (totalPaginas <= 1) return;
+        
+        // Botón anterior
+        const btnAnterior = crearBotonPaginacion('Anterior', paginaActual > 1, () => {
+            if (paginaActual > 1) {
+                paginaActual--;
+                actualizarVista();
+            }
+        });
+        paginacion.appendChild(btnAnterior);
+        
+        // Números de página
+        const inicio = Math.max(1, paginaActual - 2);
+        const fin = Math.min(totalPaginas, paginaActual + 2);
+        
+        if (inicio > 1) {
+            paginacion.appendChild(crearBotonPaginacion('1', true, () => cambiarPagina(1)));
+            if (inicio > 2) {
+                paginacion.appendChild(crearBotonPaginacion('...', false));
+            }
+        }
+        
+        for (let i = inicio; i <= fin; i++) {
+            const activo = i === paginaActual;
+            paginacion.appendChild(crearBotonPaginacion(i.toString(), true, () => cambiarPagina(i), activo));
+        }
+        
+        if (fin < totalPaginas) {
+            if (fin < totalPaginas - 1) {
+                paginacion.appendChild(crearBotonPaginacion('...', false));
+            }
+            paginacion.appendChild(crearBotonPaginacion(totalPaginas.toString(), true, () => cambiarPagina(totalPaginas)));
+        }
+        
+        // Botón siguiente
+        const btnSiguiente = crearBotonPaginacion('Siguiente', paginaActual < totalPaginas, () => {
+            if (paginaActual < totalPaginas) {
+                paginaActual++;
+                actualizarVista();
+            }
+        });
+        paginacion.appendChild(btnSiguiente);
+    }
+    
+    function crearBotonPaginacion(texto, habilitado, onClick, activo = false) {
+        const li = document.createElement('li');
+        li.className = `page-item ${activo ? 'active' : ''} ${!habilitado ? 'disabled' : ''}`;
+        
+        const a = document.createElement('a');
+        a.className = 'page-link';
+        a.textContent = texto;
+        
+        if (habilitado && onClick) {
+            a.addEventListener('click', onClick);
+        }
+        
+        li.appendChild(a);
+        return li;
+    }
+    
+    function cambiarPagina(pagina) {
+        paginaActual = pagina;
+        actualizarVista();
+    }
+    
+    function actualizarEstadisticas() {
+        const stats = {};
+        filasFiltradas.forEach(fila => {
+            const accion = fila.dataset.accion;
+            stats[accion] = (stats[accion] || 0) + 1;
+        });
+        
+        const container = document.getElementById('estadisticas-container');
+        container.innerHTML = '';
+        
+        const acciones = {
+            'CREACION': { label: 'Creación', class: 'success' },
+            'EDICION': { label: 'Edición', class: 'warning' },
+            'ELIMINACION': { label: 'Eliminación', class: 'danger' },
+            'CAMBIO_DE_ESTADO': { label: 'Cambio De Estado', class: 'info' },
+            'CAMBIO_DE_TAGS': { label: 'Cambio De Tags', class: 'secondary' }
+        };
+        
+        Object.keys(acciones).forEach(accion => {
+            const count = stats[accion] || 0;
+            const config = acciones[accion];
+            
+            const div = document.createElement('div');
+            div.className = 'col-md-2 col-sm-4 col-6 mb-3';
+            div.innerHTML = `
+                <div class="text-center">
+                    <div class="display-6 text-${config.class}">${count}</div>
+                    <small class="text-muted">${config.label}</small>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    }
+    
+    // Inicializar vista
+    aplicarOrdenamiento();
+    actualizarVista();
+    actualizarIconosOrdenamiento();
+});
+</script>
+{% endblock %}

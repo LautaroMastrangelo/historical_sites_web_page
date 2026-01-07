@@ -1,0 +1,105 @@
+/* Estilo base para los mensajes flash */
+.flash-message {
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 500;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+    border-left: 5px solid;
+    opacity: 1;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.flash-message:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+}
+
+/* Mensaje de éxito */
+.flash-success {
+    background-color: #f0fdf4;
+    color: #166534;
+    border-color: #22c55e;
+}
+
+.flash-success::before {
+    content: '✓';
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #22c55e;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+/* Mensaje de error */
+.flash-error {
+    background-color: #fef2f2;
+    color: #991b1b;
+    border-color: #ef4444;
+}
+
+.flash-error::before {
+    content: '✕';
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #ef4444;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+/* Mensaje de advertencia */
+.flash-warning {
+    background-color: #fffbeb;
+    color: #92400e;
+    border-color: #f59e0b;
+}
+
+.flash-warning::before {
+    content: '⚠';
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #f59e0b;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+/* Mensaje de información */
+.flash-info {
+    background-color: #eff6ff;
+    color: #1e40af;
+    border-color: #3b82f6;
+}
+
+.flash-info::before {
+    content: 'ℹ';
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #3b82f6;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+.flash-message {
+    animation: slideIn 0.4s ease-out;
+}
+
+@keyframes slideIn {
+    from { 
+        opacity: 0; 
+        transform: translateX(-20px); 
+    }
+    to { 
+        opacity: 1; 
+        transform: translateX(0); 
+    }
+}

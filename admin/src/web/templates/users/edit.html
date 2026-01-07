@@ -1,0 +1,84 @@
+{% extends "layout.html" %}
+
+{% block title %} Editar usuario {% endblock %}
+{% block extra_head %}
+    {{ super() }}
+{% endblock %}
+
+{% block content %}
+<div class="box">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <p class="flash-{{ category }}">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    <form method="POST" action="{{ url_for('users.update', user_id=user.id) }}">
+        <div class="field">
+            <label class="label">Nombre</label>
+            <div class="control">
+                <input class="input" type="text" name="name" id="name" value="{{ user.name }}" required>
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="label">Apellido</label>
+            <div class="control">
+                <input class="input" type="text" name="last_name" id="last_name" value="{{ user.last_name }}" required>
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="label">Correo Electrónico</label>
+            <div class="control">
+                <input class="input" type="email" name="email" id="email" value="{{ user.email }}" required>
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="label">Contraseña (dejar en blanco para no cambiar)</label>
+            <div class="control">
+                <input class="input" type="password" name="password" id="password" placeholder="Nueva contraseña...">
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="label">Confirmar Contraseña</label>
+            <div class="control">
+                <input class="input" type="password" name="confirm_password" id="confirm_password" placeholder="Confirme la nueva contraseña...">
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="label">Rol</label>
+            <div class="control">
+                <div class="select">
+                    <select name="role" id="role" required {% if is_own_profile %}disabled{% endif %}>
+                        <option value="">Seleccione un rol</option>
+                        {% for role in ['ADMIN', 'EDITOR', 'STANDARD'] %}
+                            <option value="{{ role }}" {% if user.role.value == role %}selected{% endif %}>{{ role.capitalize() }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            {% if is_own_profile %}
+                <p class="help is-warning"> No puedes cambiar tu propio rol por seguridad</p>
+                <input type="hidden" name="role" value="{{ user.role.value }}">
+            {% endif %}
+        </div>
+
+        <div class="field mt-5 has-text-centered">
+            <button class="btn-menu" type="submit">
+                Guardar Cambios
+            </button>
+            <a href="{{ url_for('users.index') }}" class="btn-menu" style="margin-left: 1rem;">
+                <span>
+                    <i class="fas fa-arrow-left"></i>
+                </span>
+                <span>Cancelar</span>
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

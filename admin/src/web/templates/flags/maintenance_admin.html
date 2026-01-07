@@ -1,0 +1,67 @@
+{% extends "layout.html" %}
+
+{% block title %}Servidor en Mantenimiento{% endblock %}
+
+{% block content %}
+<div class="container-fluid d-flex align-items-center justify-content-center min-vh-100">
+    <div class="row justify-content-center w-100">
+        <div class="col-md-6 col-lg-4">
+            <div class="card shadow-lg border-0">
+                <div class="card-body text-center p-5">
+                    <div class="mb-4">
+                        <svg width="80" height="80" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="text-warning">
+                            <path d="M12 6V12L16 14M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+
+                    <h1 class="h2 mb-3 text-warning">🔧 Servidor en Mantenimiento</h1>
+                    
+                    <div class="mb-4">
+                        {% if message %}
+                            <div class="alert alert-warning border-0 mb-3">
+                                <i class="fas fa-info-circle me-2"></i>
+                                {{ message }}
+                            </div>
+                        {% endif %}
+                        
+                        <p class="text-muted mb-3">
+                            Estamos realizando tareas de mantenimiento para mejorar tu experiencia.
+                        </p>
+                        <p class="text-muted">
+                            <strong>Por favor, inténtalo de nuevo en unos minutos.</strong>
+                        </p>
+                    </div>
+
+                    <div class="alert alert-light border-0 mb-4">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Si eres administrador, puedes <a href="{{ url_for('auth.login') }}" class="text-decoration-none">iniciar sesión</a> para acceder al sistema.
+                        </small>
+                    </div>
+
+                    <button onclick="location.reload();" class="btn btn-outline-primary">
+                        <i class="fas fa-sync-alt me-2"></i>
+                        Intentar de nuevo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    
+    .card {
+        border-radius: 15px;
+        backdrop-filter: blur(10px);
+        background: rgba(255, 255, 255, 0.95);
+    }
+    
+    .min-vh-100 {
+        min-height: 100vh;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "layout.html" %}
+
+{% block title %} Registrar Tarea {% endblock %}
+
+{% block extra_head %}
+    {{ super() }}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        #map {
+            height: 350px;
+            width: 100%;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            margin-top: 1em;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="box"> 
+    <h1 class="title is-4 has-text-centered">Registrar tarea</h1>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <p class="flash-{{ category }}">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="field">
+        <label class="label">Correo Electrónico</label>
+        <div class="control">
+            <input class="input" type="email" name="email" id="email" value="{{ session.get('user') }}" style="background-color: #f5f5f5; color: #666;" readonly required>
+        </div>
+    </div>
+    <form method="POST" action="{{ url_for('issues.create_issue') }}">
+        <div class="field">
+            <label class="label">Título</label>
+            <div class="control">
+                <input class="input" type="text" name="title" id="title" placeholder="Título de la tarea..." required>
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="label">Descripción</label>
+            <div class="control">
+                <textarea class="textarea" name="description" placeholder="Agregue una breve descripción..."></textarea>
+            </div>
+        </div> 
+
+        <div class="field is-horizontal">
+            <div class="field-body">
+                <div class="field">
+                    <label class="label">Latitud</label>
+                    <div class="control">
+                        <input class="input" type="text" name="lat" id="lat" readonly required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label class="label">Longitud</label>
+                    <div class="control">
+                        <input class="input" type="text" name="lon" id="lon" readonly required>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="map"></div>
+
+        <div class="field mt-5 has-text-centered">
+            <button class="btn-menu" type="submit">
+                Guardar Lugar
+            </button>
+            <a href="{{ url_for('issues.index') }}" class="btn-menu" style="margin-left: 1rem;">
+                <span>
+                    <i class="fas fa-arrow-left"></i>
+                </span>
+                <span> Volver al listado</span>
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    var map = L.map('map').setView([-34.9333, -57.95], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    var marker;
+
+    map.on('click', function(e) {
+        var lat = e.latlng.lat.toFixed(6);
+        var lon = e.latlng.lng.toFixed(6);
+
+        document.getElementById("lat").value = lat;
+        document.getElementById("lon").value = lon;
+
+        if (marker) {
+            marker.setLatLng(e.latlng);
+        } else {
+            marker = L.marker(e.latlng).addTo(map);
+        }
+    });
+});
+</script>
+{% endblock %}

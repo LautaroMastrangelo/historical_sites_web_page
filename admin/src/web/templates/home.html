@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+
+{% block title %}Ecos Ancestrales{% endblock %}
+
+{% block content %}
+    
+    <div class="box">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <p class="flash-{{ category }}">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    </div>
+
+    <h1> 🏛️ Bienvenidos al Programa Nacional de Registro y Preservación de Sitios Históricos "Ecos Ancestrales"</h1>
+    <div class = "texto-inicio" style="text-align: justify;">  
+        <p> Este espacio fue creado para documentar, proteger y difundir el patrimonio cultural de nuestro país. </P>
+        <P> A través de esta plataforma, cada usuario puede colaborar en la construcción colectiva de la memoria histórica, registrando sitios, validando información y compartiendo experiencias. </P>
+
+        <P>Nuestra misión es preservar los lugares que cuentan nuestra historia, facilitando el acceso a información confiable y promoviendo su puesta en valor para las generaciones presentes y futuras. </P>
+
+        <p> 🕰️ ¡Cada lugar tiene una historia que merece ser contada!</p>
+    </div>
+{% endblock %}

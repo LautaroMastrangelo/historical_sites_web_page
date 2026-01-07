@@ -1,0 +1,62 @@
+{% extends "layout.html" %}
+{% block title %}Feature Flags{% endblock %}
+
+{% block extra_head %}
+    {{ super() }}
+{% endblock %}
+
+{% block content %}
+    <h1>Feature Flags</h1>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    {% for flag in feature_flags %}
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h5 class="card-title">{{ flag.name }}</h5>
+                        <p class="card-text">{{ flag.description }}</p>
+                        <p class="card-text">
+                            <small class="text-muted">
+                                Estado: <strong>{{ 'Habilitado' if flag.enabled else 'Deshabilitado' }}</strong><br>
+                                Última actualización: {{ flag.updated_at.strftime('%Y-%m-%d %H:%M:%S') if flag.updated_at else 'Nunca' }}<br>
+                                Actualizado por: {{ flag.updated_by.email if flag.updated_by else 'N/A' }}
+                                {% if flag.message %}
+                                    <br>Mensaje: {{ flag.message }}
+                                {% endif %}
+                            </small>
+                        </p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        {% if flag.enabled %}
+                            <form method="POST" action="{{ url_for('super_admin.toggle_feature_flag', flag_id=flag.id) }}" style="display: inline;">
+                                <button type="submit" class="btn btn-danger">
+                                    🔴 Desactivar
+                                </button>
+                            </form>
+                        {% else %}
+                            <form method="POST" action="{{ url_for('super_admin.toggle_feature_flag', flag_id=flag.id) }}" style="display: inline;">
+                                <div class="input-group mb-2">
+                                    <input type="text" class="form-control" name="message" placeholder="Mensaje requerido para activar" required>
+                                    <button type="submit" class="btn btn-success">
+                                        🟢 Activar
+                                    </button>
+                                </div>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+{% endblock %}

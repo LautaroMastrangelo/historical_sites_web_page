@@ -1,0 +1,314 @@
+{% extends "layout.html" %}
+
+{% block title %} Editar Sitio Histórico {% endblock %}
+
+{% block extra_head %}
+    {{ super() }}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        #map { height: 350px; width: 100%; border-radius: 6px; border: 1px solid #ddd; margin-top: 1em; }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="box"> 
+    <h1 class="title is-4 has-text-centered">Editar Sitio Histórico</h1>
+    <div class="box">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category=='danger' else category }}" role="alert">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    </div>
+    <form id="site-form" method="POST" action="{{ url_for('historical_sites.update', site_id=site.id) }}" novalidate>
+        <div class="field">
+            <label class="label">Nombre</label>
+            <div class="control">
+                <input class="input" type="text" name="name" placeholder="Nombre del sitio..." required value="{{ site.name }}">
+                <div class="field-error text-danger small mt-1" data-for="name" style="display:none;"></div>
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="label">Resumen</label>
+            <div class="control">
+                <input class="input" type="text" name="brief_description" placeholder="Resumen breve..." required value="{{ site.brief_description }}">
+                <div class="field-error text-danger small mt-1" data-for="brief_description" style="display:none;"></div>
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="label">Descripción completa</label>
+            <div class="control">
+                <textarea class="textarea" name="full_description" placeholder="Descripción completa..." required>{{ site.full_description }}</textarea>
+                <div class="field-error text-danger small mt-1" data-for="full_description" style="display:none;"></div>
+            </div>
+        </div>
+
+        <div class="field is-horizontal">
+            <div class="field-body">
+                <div class="field">
+                    <label class="label">Provincia</label>
+                    <div class="control">
+                        <input list="provinces-list" class="input" type="text" name="province" autocomplete="on" placeholder="Escribí para autocompletar..." required value="{{ site.province }}">
+                        <div class="field-error text-danger small mt-1" data-for="province" style="display:none;"></div>
+                    </div>
+                </div>
+                <div class="field">
+                    <label class="label">Ciudad</label>
+                    <div class="control">
+                        <input list="cities-list" class="input" type="text" name="city" required value="{{ site.city }}">
+                        <div class="field-error text-danger small mt-1" data-for="city" style="display:none;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <datalist id="provinces-list">
+            <option value="Buenos Aires"></option>
+            <option value="Catamarca"></option>
+            <option value="Chaco"></option>
+            <option value="Chubut"></option>
+            <option value="Córdoba"></option>
+            <option value="Corrientes"></option>
+            <option value="Entre Ríos"></option>
+            <option value="Formosa"></option>
+            <option value="Jujuy"></option>
+            <option value="La Pampa"></option>
+            <option value="La Rioja"></option>
+            <option value="Mendoza"></option>
+            <option value="Misiones"></option>
+            <option value="Neuquén"></option>
+            <option value="Río Negro"></option>
+            <option value="Salta"></option>
+            <option value="San Juan"></option>
+            <option value="San Luis"></option>
+            <option value="Santa Cruz"></option>
+            <option value="Santa Fe"></option>
+            <option value="Santiago del Estero"></option>
+            <option value="Tierra del Fuego"></option>
+            <option value="Tucumán"></option>
+            <option value="Ciudad Autónoma de Buenos Aires"></option>
+    </datalist>
+    <datalist id="cities-list"></datalist>
+
+        <div class="field">
+            <label class="label">Año de inauguración</label>
+                    <div class="control">
+                        <input class="input" type="number" name="year_of_inauguration" min="0" max="{{ current_year }}" required value="{{ site.year_of_inauguration }}">
+                        <div class="field-error text-danger small mt-1" data-for="year_of_inauguration" style="display:none;"></div>
+                    </div>
+                </div>
+
+        <div class="field">
+            <label class="label">Categoría</label>
+            <div class="control">
+                <input class="input" type="text" name="category" required value="{{ site.category }}">
+                <div class="field-error text-danger small mt-1" data-for="category" style="display:none;"></div>
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="label">Estado de conservación</label>
+            <div class="control">
+                <div class="select">
+                    <select name="state_of_conservation" required>
+                        <option value="">-- Seleccione --</option>
+                        <option value="Bueno" {% if site.state_of_conservation=='Bueno' %}selected{% endif %}>Bueno</option>
+                        <option value="Regular" {% if site.state_of_conservation=='Regular' %}selected{% endif %}>Regular</option>
+                        <option value="Malo" {% if site.state_of_conservation=='Malo' %}selected{% endif %}>Malo</option>
+                    </select>
+                </div>
+                <div class="field-error text-danger small mt-1" data-for="state_of_conservation" style="display:none;"></div>
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="checkbox">
+                <input type="checkbox" name="visible" {% if site.visible %}checked{% endif %}>
+                Visible
+            </label>
+        </div>
+
+        <div class="field">
+            <label class="label">Etiquetas</label>
+            <div class="control">
+                {% for t in tags %}
+                    <label class="checkbox mr-2">
+                        <input type="checkbox" name="tags" value="{{ t.id }}"
+                            {% if t.id in selected_tag_ids %}checked{% endif %}>
+                        {{ t.name }}
+                    </label>
+                {% endfor %}
+                <div class="field-error text-danger small mt-1" data-for="tags" style="display:none;"></div>
+            </div>
+        </div>
+
+
+        <div class="field is-horizontal">
+            <div class="field-body">
+                <div class="field">
+                    <label class="label">Latitud</label>
+                    <div class="control">
+                            <input class="input" type="text" name="lat" id="lat" readonly required value="{{ site.lat }}">
+                            <div class="field-error text-danger small mt-1" data-for="lat" style="display:none;"></div>
+                        </div>
+                </div>
+                <div class="field">
+                    <label class="label">Longitud</label>
+                    <div class="control">
+                            <input class="input" type="text" name="lon" id="lon" readonly required value="{{ site.lon }}">
+                            <div class="field-error text-danger small mt-1" data-for="lon" style="display:none;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+       
+        
+    <div id="map" data-site='{{ site|tojson|safe }}' data-current-year='{{ current_year }}'></div>
+
+        <div class="field mt-5 has-text-centered">
+            <button class="btn-menu" type="submit">
+                Guardar Cambios
+            </button>
+            <a href="{{ url_for('sitios.Gestion_sitios') }}" class="btn-menu">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    var mapEl = document.getElementById('map');
+    var rawSite = mapEl ? mapEl.dataset.site : null;
+    var parsedSite = {};
+    try{ parsedSite = rawSite ? JSON.parse(rawSite) : {}; }catch(e){ parsedSite = {}; }
+    var startLat = parsedSite.lat ? parseFloat(parsedSite.lat) : 0;
+    var startLon = parsedSite.lon ? parseFloat(parsedSite.lon) : 0;
+    var map = L.map('map').setView([startLat, startLon], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    var marker;
+    if (parsedSite && parsedSite.lat && parsedSite.lon){
+        marker = L.marker([parseFloat(parsedSite.lat), parseFloat(parsedSite.lon)]).addTo(map);
+        map.setView([parseFloat(parsedSite.lat), parseFloat(parsedSite.lon)], 13);
+    }
+
+    map.on('click', function(e) {
+        var lat = e.latlng.lat.toFixed(6);
+        var lon = e.latlng.lng.toFixed(6);
+
+        document.getElementById("lat").value = lat;
+        document.getElementById("lon").value = lon;
+
+        if (marker) {
+            marker.setLatLng(e.latlng);
+        } else {
+            marker = L.marker(e.latlng).addTo(map);
+        }
+    });
+
+    var provinceCities = {
+        'Buenos Aires': ['La Plata','Mar del Plata','Bahía Blanca','Tandil','Quilmes','Lomas de Zamora','Avellaneda','Lanús'],
+        'Córdoba': ['Córdoba','Río Cuarto','Villa Carlos Paz','Villa María','San Francisco'],
+        'Santa Fe': ['Rosario','Santa Fe','Rafaela','Venado Tuerto','Reconquista'],
+        'Mendoza': ['Mendoza','San Rafael','Godoy Cruz','Luján de Cuyo'],
+        'Tucumán': ['San Miguel de Tucumán','Concepción','Tafí Viejo'],
+        'Salta': ['Salta','San Ramón de la Nueva Orán','Orán','Metán'],
+        'Chaco': ['Resistencia','Sáenz Peña','Juan José Castelli','Villa Ángela','Charata','General San Martín'],
+        'Corrientes': ['Corrientes','Goya','Paso de los Libres','Empedrado'],
+        'Misiones': ['Posadas','Eldorado','Oberá','Puerto Iguazú'],
+        'La Pampa': ['Santa Rosa','General Pico'],
+        'Neuquén': ['Neuquén','San Martín de los Andes','Plottier'],
+        'Río Negro': ['Viedma','Bariloche','General Roca'],
+        'Jujuy': ['San Salvador de Jujuy','Perico','Palpalá'],
+        'Formosa': ['Formosa','Clorinda'],
+        'La Rioja': ['La Rioja','Chilecito'],
+        'San Juan': ['San Juan','Rawson','Pocito'],
+        'San Luis': ['San Luis','Villa Mercedes'],
+        'Santa Cruz': ['Río Gallegos','Caleta Olivia'],
+        'Santiago del Estero': ['Santiago del Estero','La Banda'],
+        'Tierra del Fuego': ['Ushuaia','Río Grande'],
+        'Ciudad Autónoma de Buenos Aires': ['CABA']
+    };
+
+    var provinceInput = document.querySelector('[name="province"]');
+    var cityInput = document.querySelector('[name="city"]');
+    var citiesDatalist = document.getElementById('cities-list');
+
+    function populateCitiesForProvince(p){
+        citiesDatalist.innerHTML = '';
+        cityInput.value = '';
+        cityInput.disabled = true;
+        if (!p) return;
+        var list = provinceCities[p];
+        if (!list) return;
+        list.forEach(function(c){
+            var opt = document.createElement('option'); opt.value = c; citiesDatalist.appendChild(opt);
+        });
+        cityInput.disabled = false;
+    }
+
+        if (provinceInput){
+        provinceInput.addEventListener('change', function(){ populateCitiesForProvince(provinceInput.value); });
+        provinceInput.addEventListener('input', function(){ populateCitiesForProvince(provinceInput.value); });
+        populateCitiesForProvince(provinceInput.value);
+        cityInput.value = parsedSite.city || '';
+    }
+
+    var form = document.getElementById('site-form');
+    if (form){
+        form.setAttribute('novalidate', 'novalidate');
+        form.addEventListener('submit', function(ev){
+            ev.preventDefault();
+            var hasError = false;
+            var fields = ['name','brief_description','full_description','city','province','category','state_of_conservation','year_of_inauguration','lat','lon'];
+            fields.forEach(function(f){
+                var el = form.querySelector('[name="'+f+'"]');
+                var errEl = form.querySelector('.field-error[data-for="'+f+'"]');
+                if (!el) return;
+                var val = (el.value || '').trim();
+                var invalid = false;
+                if (!val || (el.tagName==='SELECT' && val==='')){
+                    invalid = true;
+                }
+                if (!invalid && f==='year_of_inauguration' && val){
+                    var y = parseInt(val,10);
+                    var maxYear = parseInt(mapEl ? mapEl.dataset.currentYear : (new Date()).getFullYear(), 10);
+                    if (isNaN(y) || y<0 || y>maxYear) invalid = true;
+                }
+                if (!invalid && (f==='lat' || f==='lon') && val){
+                    var num = parseFloat(val);
+                    if (isNaN(num)) invalid = true;
+                    if (f==='lat' && (num < -90 || num > 90)) invalid = true;
+                    if (f==='lon' && (num < -180 || num > 180)) invalid = true;
+                }
+
+                if (invalid){
+                    hasError = true;
+                    if (errEl){ errEl.style.display='block'; errEl.textContent='Por favor completá este campo correctamente.'; }
+                    if (el.style) el.style.borderColor = '#dc3545';
+                }else{
+                    if (errEl){ errEl.style.display='none'; errEl.textContent=''; }
+                    if (el.style) el.style.borderColor = '';
+                }
+            });
+            if (hasError){
+                var first = form.querySelector('.field-error[style*="display:block"]');
+                if (first) first.scrollIntoView({behavior:'smooth', block:'center'});
+                return false;
+            }
+            form.submit();
+        });
+    }
+});
+</script>
+{% endblock %}

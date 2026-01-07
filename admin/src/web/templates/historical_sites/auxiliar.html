@@ -1,0 +1,195 @@
+{% extends "layout.html" %}
+{% block title %}Listado de Sitios Históricos{% endblock %}
+
+{% block extra_head %}
+    {{ super() }}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        #map {
+            height: 350px;
+            width: 100%;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            margin-top: 1em;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<h1>Listado de Sitios Históricos</h1>
+
+{% if sites|length == 0 %}
+    <div class="alert alert-warning" role="alert">
+        No hay sitios históricos cargados en la plataforma para exportar.
+    </div>
+{% else %}
+    <div style="text-align: right; margin-bottom: 10px;">
+        <a href="{{ url_for('sitios.export_csv', **request.args) }}" class="btn-descarga">Exportar CSV </a>
+    </div> 
+{% endif %}
+<div class="box">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <p class="flash-{{ category }}">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+</div>
+
+
+<form method="get" class="d-flex flex-wrap mb-3" style="gap:10px;">
+    <input type="text" name="search" value="{{ request.args.get('search', '') }}" placeholder="Buscar por nombre o resumen" class="form-control" style="max-width:200px;">
+    <input type="text" name="city" value="{{ request.args.get('city', '') }}" placeholder="Ciudad" class="form-control" style="max-width:150px;">
+    <select name="province" class="form-select" style="max-width:150px;">
+        <option value="">Provincia</option>
+        {% for prov in provincias %}
+            <option value="{{ prov }}" {% if request.args.get('province') == prov %}selected{% endif %}>{{ prov }}</option>
+        {% endfor %}
+    </select>
+    <select name="state_of_conservation" class="form-select" style="max-width:120px;">
+        <option value="">Estado</option>
+        <option value="Bueno" {% if request.args.get('state_of_conservation') == "Bueno" %}selected{% endif %}>Bueno</option>
+        <option value="Regular" {% if request.args.get('state_of_conservation') == "Regular" %}selected{% endif %}>Regular</option>
+        <option value="Malo" {% if request.args.get('state_of_conservation') == "Malo" %}selected{% endif %}>Malo</option>
+    </select>
+    <select name="tags" multiple class="form-select" style="max-width:200px;">
+        {% for t in tags %}
+            <option value="{{ t.id }}" {% if t.id|string in request.args.getlist('tags') %}selected{% endif %}>{{ t.name }}</option>
+        {% endfor %}
+    </select>
+    <label>
+        Fecha inicio:
+        <input type="date" name="date_from" value="{{ request.args.get('date_from', '') }}" class="form-control" style="max-width:140px;">
+    </label>
+    <label>
+        Fecha fin:
+        <input type="date" name="date_to" value="{{ request.args.get('date_to', '') }}" class="form-control" style="max-width:140px;">
+    </label>
+    <label class="form-check-label">
+        <input type="checkbox" name="visible" value="1" {% if request.args.get('visible') == '1' %}checked{% endif %}> Solo visibles
+    </label>
+    <select name="order_by" class="form-select" style="max-width:150px;">
+        <option value="inserted_at" {% if request.args.get('order_by') == "inserted_at" %}selected{% endif %}>Fecha de registro</option>
+        <option value="name" {% if request.args.get('order_by') == "name" %}selected{% endif %}>Nombre</option>
+        <option value="city" {% if request.args.get('order_by') == "city" %}selected{% endif %}>Ciudad</option>
+    </select>
+    <select name="order_dir" class="form-select" style="max-width:120px;">
+        <option value="asc" {% if request.args.get('order_dir') == "asc" %}selected{% endif %}>Ascendente</option>
+        <option value="desc" {% if request.args.get('order_dir') == "desc" %}selected{% endif %}>Descendente</option>
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Buscar</button>
+    <a href="{{ url_for('historical_sites.index') }}" class="btn btn-secondary btn-sm">Limpiar</a>
+</form>
+<p class="mb-2">Resultados: {{ total }}</p>
+
+{% if not sites %}
+    <div class="alert alert-info">Sin resultados.</div>
+{% endif %}
+
+
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Resumen</th>
+            <th>Ciudad</th>
+            <th>Provincia</th>
+            <th>Año</th>
+            <th>Visible</th>
+            <th>Fecha de creación</th>
+            <th>Ubicación</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for site in sites %}
+        <tr>
+            <td>{{ site.id }}</td>
+            <td>{{ site.name }}</td>
+            <td>{{ site.brief_description }}</td>
+            <td>{{ site.city }}</td>
+            <td>{{ site.province }}</td>
+            <td>{{ site.year_of_inauguration }}</td>
+            <td>{{ 'Sí' if site.visible else 'No' }}</td>
+            <td>{{ site.inserted_at[:16].replace('T', ' ') if site.inserted_at else 'N/A' }}</td>
+            <td>
+                {% if site.lat and site.lon %}
+                    <button class="btn-primary" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;" onclick="irAPunto({{ site.lat }}, {{ site.lon }}, '{{ site.name }}', '{{ site.brief_description }}')">
+                        <span>
+                            <i class="fas fa-map-marker-alt"></i>
+                        </span>
+                        <span> Ver ubicación</span>
+                    </button>
+                {% else %}
+                    <span class="tag-no-location">Sin ubicación</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<nav aria-label="Paginación">
+    <ul class="pagination">
+        {% if page > 1 %}
+            <li class="page-item"><a class="page-link" href="?page={{ page-1 }}&per_page={{ per_page }}">Anterior</a></li>
+        {% else %}
+            <li class="page-item disabled"><span class="page-link">Anterior</span></li>
+        {% endif %}
+
+        {% for p in range(1, total_pages+1) %}
+            <li class="page-item {% if p==page %}active{% endif %}"><a class="page-link" href="?page={{ p }}&per_page={{ per_page }}">{{ p }}</a></li>
+        {% endfor %}
+
+        {% if page < total_pages %}
+            <li class="page-item"><a class="page-link" href="?page={{ page+1 }}&per_page={{ per_page }}">Siguiente</a></li>
+        {% else %}
+            <li class="page-item disabled"><span class="page-link">Siguiente</span></li>
+        {% endif %}
+    </ul>
+</nav>
+
+<div id="map" data-sites='{{ sites|tojson|safe }}'></div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+    var map;
+
+    document.addEventListener("DOMContentLoaded", function() {
+        map = L.map('map').setView([-34.9333, -57.95], 12);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        var sites = {{ sites|tojson }};
+        sites.forEach(function(site) {
+            if(site.lat && site.lon) {
+                L.marker([site.lat, site.lon]).addTo(map)
+                    .bindPopup("<b>" + site.name + "</b><br>" + (site.brief_description || ''));
+            }
+        });
+    });
+
+    function irAPunto(lat, lon, title, description) {
+        if (map) {
+            map.setView([lat, lon], 16);
+
+            document.getElementById('map').scrollIntoView({ 
+                behavior: 'smooth' 
+            });
+            
+            // Mostrar popup en el punto
+            L.popup()
+                .setLatLng([lat, lon])
+                .setContent("<b>" + title + "</b><br>" + description)
+                .openOn(map);
+        }
+    }
+    </script>
+{% endblock %}

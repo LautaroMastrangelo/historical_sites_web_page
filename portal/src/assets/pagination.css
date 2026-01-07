@@ -1,0 +1,102 @@
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.pagination button {
+  padding: 0.4rem 0.7rem;
+  border: none;
+  background: #667eea;
+  color: white;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.pagination button:disabled {
+  background: #aaa;
+}
+
+.pages {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.page-number {
+  padding: 5px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  background: #eee;
+}
+
+.page-number:hover {
+  background: #ddd;
+}
+
+.page-number.active {
+  background: #667eea;
+  color: white;
+  font-weight: bold;
+}
+
+.page-container {
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.reviews-list {
+  width: 100%;
+  max-width: 600px;
+  margin-top: 1rem;
+}
+
+.review-item {
+  padding: 1rem;
+  border-bottom: 1px solid #ddd;
+}
+
+.review-site {
+  font-size: 1.2rem;
+  margin-bottom: 0.3rem;
+}
+
+.review-meta {
+  display: flex;
+  gap: 10px;
+  font-size: 0.9rem;
+  color: #555;
+  margin-bottom: 0.5rem;
+  align-items: center;
+}
+
+.rating-dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-right: 5px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ccc;
+}
+
+.dot.active {
+  background: #f5b301;
+}
+
+.review-body {
+  font-size: 1rem;
+}
+
+.empty-state {
+  margin-top: 2rem;
+  color: #777;
+  text-align: center;
+}

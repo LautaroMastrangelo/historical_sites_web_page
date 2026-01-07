@@ -1,0 +1,99 @@
+{% extends "layout.html" %}
+{% block title %}Listado de Etiquetas{% endblock %}
+
+{% block extra_head %}
+    {{ super() }}
+{% endblock %}
+
+{% block content %}
+<h1>Etiquetas</h1>
+<div class="box">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <p class="flash-{{ category }}">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+</div>
+<div class="tags-list">
+    <form action="{{ url_for('tags.create_tag') }}" method="post" class="d-flex mb-3">
+        <input type="text" name="name" placeholder="Crear etiqueta" class="form-control mb-3" required>
+        <button type="submit" class="btn btn-success btn-sm confirm-btn" style="margin-left: 10px;">Crear</button>
+    </form>
+        <form method="get" class="d-flex mb-3" style="gap:10px;">
+        <input type="text" name="search" value="{{ search }}" placeholder="Buscar etiqueta" class="form-control" style="max-width:200px;">
+        <select name="order_by" class="form-select" style="max-width:150px;">
+            <option value="name" {% if order_by == "name" %}selected{% endif %}>Nombre</option>
+            <option value="inserted_at" {% if order_by == "inserted_at" %}selected{% endif %}>Fecha de creación</option>
+        </select>
+        <select name="order_dir" class="form-select" style="max-width:120px;">
+            <option value="asc" {% if order_dir == "asc" %}selected{% endif %}>Ascendente</option>
+            <option value="desc" {% if order_dir == "desc" %}selected{% endif %}>Descendente</option>
+        </select>
+        <button type="submit" class="btn-menu">Buscar</button>
+        <a href="{{ url_for('tags.index') }}" class="btn-menu">Limpiar filtros</a>
+    </form>
+        <nav>
+        <ul class="pagination">
+            {% set last_page = (total // per_page) + (1 if total % per_page else 0) %}
+            {% for p in range(1, last_page + 1) %}
+                <li class="page-item {% if p == page %}active{% endif %}">
+                    <a class="page-link" href="?search={{ search }}&order_by={{ order_by }}&order_dir={{ order_dir }}&page={{ p }}">{{ p }}</a>
+                </li>
+            {% endfor %}
+        </ul>
+    </nav>
+    <div class="tags-header d-flex fw-bold mb-2" style="gap: 20px;">
+        <div style="width: 100px;">ID</div>
+        <div style="width: 200px;">Name</div>
+        <div style="width: 200px;">Slug</div>
+        <div style="flex: 1; text-align: right;">Acciones</div>
+    </div>
+    {% for tag in tags %}
+    <div class="tags-row d-flex align-items-center mb-2" style="gap: 20px;">
+        <div style="width: 100px;">{{ tag.id }}</div>
+        <div style="width: 200px;">{{ tag.name }}</div>
+        <div style="width: 200px;">{{ tag.slug }}</div>
+        <div style="flex: 1; text-align: right; min-width:180px;">
+            <form action="{{ url_for('tags.update_tag') }}" method="post" style="display:inline;">
+                <input type="hidden" name="id" value="{{ tag.id }}">
+                <input type="text" name="name" value="{{ tag.name }}" required style="width:200px; display:none;" class="edit-input">
+                <button type="button" class="btn btn-primary btn-sm edit-btn" onclick="showEdit(this)">Editar</button>
+                <button type="submit" class="btn btn-success btn-sm confirm-btn" style="display:none;">Confirmar</button>
+                <button type="button" class="btn btn-secondary btn-sm cancel-btn" style="display:none;" onclick="cancelEdit(this)">Cancelar</button>
+            </form>
+            <form action="{{ url_for('tags.delete_tag') }}" name="id" value="{{tag.id}}" method="post" style="display:inline;" class="delete-form">
+                <input type="hidden" name="id" value="{{ tag.id }}">
+                <button type="submit" class="btn btn-danger btn-sm delete-btn" onclick="return confirm('¿Seguro que deseas eliminar esta etiqueta?')">Eliminar</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+    <div>
+        <a href="{{ url_for('historical_sites.index') }}" class="btn-menu">Listado de Sitios</a>
+    </div>
+</div>
+<script>
+function showEdit(btn) {
+    const form = btn.closest('form');
+    form.querySelector('.edit-input').style.display = '';
+    btn.style.display = 'none';
+    form.querySelector('.confirm-btn').style.display = '';
+    form.querySelector('.cancel-btn').style.display = '';
+    // Oculta el botón eliminar
+    const row = form.closest('.tags-row');
+    row.querySelector('.delete-form .delete-btn').style.display = 'none';
+}
+function cancelEdit(btn) {
+    const form = btn.closest('form');
+    form.querySelector('.edit-input').style.display = 'none';
+    form.querySelector('.edit-btn').style.display = '';
+    form.querySelector('.confirm-btn').style.display = 'none';
+    btn.style.display = 'none';
+    // Muestra el botón eliminar
+    const row = form.closest('.tags-row');
+    row.querySelector('.delete-form .delete-btn').style.display = '';
+}
+</script>
+{% endblock %}
